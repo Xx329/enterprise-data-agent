@@ -2,8 +2,8 @@
 
 import json
 
-from ops_agents.providers import adapters
 from ops_agents.graph import ask
+from ops_agents.providers import adapters
 from ops_agents.zh_data import DB
 from ops_agents.zh_graph import build
 
