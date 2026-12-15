@@ -1,0 +1,37 @@
+Python 3.11.16
+Built data/ops.db
+.....................                                                    [100%]
+21 passed in 42.53s
+[provider: offline | tracing: off]
+
+Customer record for Helios Energy GmbH: name Helios Energy GmbH, tier Enterprise, country Germany [Q1].
+Open tickets for Helios Energy GmbH with high priority: id 105, priority high, status open, opened at 2026-01-22, subject Question about volume discount [Q2].
+For Enterprise customers, the first response target is 1 hour for high priority tickets, 4 hours for medium priority tickets and 1 business day for low priority tickets. [D1]
+For Business customers, the first response target is 4 hours for high priority tickets, 1 business day for medium priority tickets and 2 business days for low priority tickets. [D2]
+
+status: approved
+
+trace:
+  supervisor: plan=['data_agent', 'docs_agent'] (mentions customer Helios Energy GmbH; asks about a policy or process)
+  data_agent: 2 successful queries
+  docs_agent: 1 search(es), 4 passages
+  writer: draft 1
+  reviewer: approved
+  finalize: approved
+  [Q1] SQL: SELECT name, tier, country FROM customers WHERE name = 'Helios Energy GmbH' LIMIT 50
+  [Q2] SQL: SELECT t.id, t.priority, t.status, t.opened_at, t.subject FROM tickets t JOIN customers c ON c.id = t.customer_id WHERE c.name = 'Helios Energy GmbH' AND t.status = 'open' AND t.priority = 'high' ORDER BY t.opened_at LIMIT 50
+# Evaluation results
+
+Provider: `offline`, 24 cases, 0.1s total.
+
+| Metric | Result |
+|---|---|
+| Routing accuracy | 23/24 (96%) |
+| Doc recall (expected document retrieved) | 14/15 (93%) |
+| Answer correct (phrases + reference SQL values) | 22/24 (92%) |
+| Passed grounding review | 24/24 (100%) |
+
+
+Full table: evals/results.md
+2025 年第二季度华南销售额比第一季度变化了多少？结合政策分析可能原因。 I could not find anything in the internal documents or the operations database that answers this question. ["supervisor: plan=['answer directly'] (no internal source matches)", 'writer: draft 1', 'reviewer: approved', 'finalize: approved']
+那华东呢？ I could not find anything in the internal documents or the operations database that answers this question. ["supervisor: plan=['answer directly'] (no internal source matches)", 'writer: draft 1', 'reviewer: approved', 'finalize: approved']

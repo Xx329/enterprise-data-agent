@@ -13,7 +13,7 @@
 
 **首版只交付 M0–M2。** 在命令行通过真实模型完成中文问答和追问，附复现命令、测试结果与脱敏调用记录。M2 验收通过后再进入 M3。网页、图表、持久化服务和系统性优化实验均留在后续阶段。
 
-- 以 [Multi-Agent Ops Assistant](https://github.com/nqasanova/multi-agent-ops-assistant) 为底座，参考 [Hybrid RAG Multi-Agent](https://github.com/Darren6226/hybrid-rag-multi-agent) 的调度与检索设计、[DataPilot](https://github.com/Wind-ljh/datapilot) 的中文问数与图表交互。上游尚未在本机运行验证。
+- 以 [Multi-Agent Ops Assistant](https://github.com/nqasanova/multi-agent-ops-assistant) 为底座，参考 [Hybrid RAG Multi-Agent](https://github.com/Darren6226/hybrid-rag-multi-agent) 的调度与检索设计、[DataPilot](https://github.com/Wind-ljh/datapilot) 的中文问数与图表交互。上游基线已在本机复现，见 [M0 记录](evidence/M0/README.md)。
 - 用 Python、LangGraph 和 LangChain 编排任务。调度器根据问题选择只读 SQL、文档检索或两者，分析模块计算指标，回答模块引用证据，审核模块检查数字与出处。
 - 通过结构化工具调用接入数据和外部接口，校验参数，限制重试次数。保存多轮对话中的地区、时间和指标，隔离不同会话。
 - 目标技术组合包括 FastAPI、Vue 3、Element Plus、ECharts、MySQL、Redis、Milvus Lite、BGE-M3、重排序模型、Langfuse 和 Docker Compose。按阶段引入并验证兼容性。先使用本地 Ollama 的 Qwen 2.5 3B 验证。用户提供 DeepSeek API 访问条件后再切换并复测，凭据只从环境变量读取。
@@ -50,4 +50,4 @@
 
 ## 待确认
 
-首版范围已确定，暂无未决范围问题。已启动 M0。项目由 Xx329 在 GitHub 私有仓库 enterprise-data-agent 中管理，保持私有。
+首版范围已确定，暂无未决范围问题。M0 已复现。项目由 Xx329 在 GitHub 私有仓库 enterprise-data-agent 中管理，保持私有。
