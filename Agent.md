@@ -50,4 +50,4 @@
 
 ## 待确认
 
-首版范围已确定，暂无未决范围问题。M0 已复现。项目由 Xx329 在 GitHub 私有仓库 enterprise-data-agent 中管理，保持私有。
+首版范围已确定，暂无未决范围问题。M0 已复现，[M1 中文数据](evidence/M1/README.md)已验收。项目由 Xx329 在 GitHub 私有仓库 enterprise-data-agent 中管理，保持私有。
