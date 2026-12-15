@@ -95,7 +95,14 @@ def trial():
                     "docs": docs,
                     "calls": calls,
                 }
-            except (ValueError, KeyError, TypeError, RuntimeError, OSError, IndexError) as exc:
+            except (
+                ValueError,
+                KeyError,
+                TypeError,
+                RuntimeError,
+                OSError,
+                IndexError,
+            ) as exc:
                 record = {
                     "pass": False,
                     "error": type(exc).__name__,

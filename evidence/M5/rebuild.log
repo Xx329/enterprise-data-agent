@@ -1,0 +1,31 @@
+Using CPython 3.11.16 interpreter at: /opt/homebrew/opt/python@3.11/bin/python3.11
+Creating virtual environment at: .venv
+Activate with: source .venv/bin/activate
+Checked 79 packages in 2ms
+All installed packages are compatible
+已重建中文订单库 data/zh/sales.db
+...................................                                      [100%]
+35 passed in 55.60s
+
+added 60 packages in 2s
+
+> enterprise-analytics@0.2.0 build
+> vite build
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 2172 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.46 kB │ gzip:   0.32 kB
+dist/assets/index-CwEXv-Np.css   30.89 kB │ gzip:   5.09 kB
+dist/assets/index-q2WO2n5s.js   106.64 kB │ gzip:  42.18 kB
+dist/assets/plot-b7DEyF8B.js    501.18 kB │ gzip: 169.71 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 302ms
+PASS

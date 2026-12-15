@@ -1,12 +1,13 @@
 """Chinese sales graph with per-thread memory and inspectable evidence."""
 
 import sqlite3
+import time
 from typing import TypedDict
 
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 
-from .providers import adapters, usage
+from .providers import ProviderError, adapters, usage
 from .zh_router import interpret
 from .zh_tools import percentage, policy, sales
 
@@ -53,6 +54,12 @@ def attempt(fn, arg, name, trace):
                     "error": type(error).__name__,
                 }
             )
+            if isinstance(error, ProviderError):
+                trace[-1]["status"] = error.status
+                if error.status in (400, 401, 402, 403, 404, 422, "not_configured"):
+                    break
+                if i == 1:
+                    time.sleep(1)
     return None
 
 

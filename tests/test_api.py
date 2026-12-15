@@ -67,3 +67,15 @@ def test_provider_errors(monkeypatch):
     monkeypatch.setattr(httpx, "post", lambda *a, **k: httpx.Response(401))
     with pytest.raises(RuntimeError, match="HTTP 401"):
         providers.plan("test")
+
+
+def test_auth_stops_without_retry(monkeypatch):
+    from ops_agents import providers
+    from ops_agents.zh_graph import attempt
+
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "fixture")
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: httpx.Response(401))
+    trace = []
+    assert attempt(providers.plan, "test", "plan", trace) is None
+    assert len(trace) == 1 and trace[0]["status"] == 401
+    assert "fixture" not in str(trace)

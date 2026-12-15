@@ -50,4 +50,4 @@
 
 ## 开发进度
 
-首版范围已确定，暂无未决范围问题。M0 已复现，[M1 中文数据](evidence/M1/README.md)已验收。[M2 本地 Qwen 验收](evidence/M2/README.md)通过，DeepSeek 同题复测通过。M3–M5 尚未启动。项目由 Xx329 在 GitHub 私有仓库 enterprise-data-agent 中管理，保持私有。
+首版范围已确定，暂无未决范围问题。M0 已复现，[M1 中文数据](evidence/M1/README.md)已验收。[M2 本地 Qwen 验收](evidence/M2/README.md)通过，DeepSeek 同题复测通过。[M3 本地交互](evidence/M3/README.md)已验收，[M4 小样本对照](evidence/M4/README.md)已完成，[M5 本地复现](evidence/M5/README.md)已通过。当前以 SQLite 和独立本地政策服务运行。BGE-M3 下载中止，向量实验使用 LSA，未验证神经重排或生产服务栈。下次扩展前先核对这些限制和最新用户要求。项目由 Xx329 在 GitHub 私有仓库 enterprise-data-agent 中管理，保持私有。

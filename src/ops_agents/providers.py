@@ -18,10 +18,18 @@ def provider():
     return os.getenv("ZH_PROVIDER", "qwen")
 
 
+class ProviderError(RuntimeError):
+    """Only safe status metadata may reach the browser."""
+
+    def __init__(self, status):
+        self.status = status
+        super().__init__(f"DeepSeek HTTP {status}")
+
+
 def complete(system, user, **options):
     key = os.getenv("DEEPSEEK_API_KEY")
     if not key:
-        raise RuntimeError("missing API key")
+        raise ProviderError("not_configured")
     started = time.monotonic()
     try:
         response = httpx.post(
@@ -42,9 +50,9 @@ def complete(system, user, **options):
             follow_redirects=False,
         )
     except httpx.HTTPError:
-        raise RuntimeError("connection failed") from None
+        raise ProviderError("network") from None
     if response.status_code != 200:
-        raise RuntimeError(f"DeepSeek HTTP {response.status_code}")
+        raise ProviderError(response.status_code)
     data = response.json()
     usage.set(
         {
