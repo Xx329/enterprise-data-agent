@@ -1,0 +1,133 @@
+"""Route through Ollama function calling, then enforce the supported query scope."""
+
+import json
+import re
+from urllib.request import Request, urlopen
+
+PROMPT = (
+    "调用 plan 工具。sales 表示仅销售额，policy 表示仅政策，both 表示销售额和政策同时查询。"
+    "问题中出现销售额和政策必须选择 both。"
+)
+PLAN = {
+    "name": "plan",
+    "description": "制定查询计划",
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "route": {"type": "string", "enum": ["sales", "policy", "both"]}
+        },
+        "required": ["route"],
+    },
+}
+MODEL = "qwen2.5:3b"
+
+
+def qwen(question):
+    body = {
+        "model": MODEL,
+        "stream": False,
+        "options": {"temperature": 0},
+        "messages": [
+            {"role": "system", "content": PROMPT},
+            {"role": "user", "content": question},
+        ],
+        "tools": [{"type": "function", "function": PLAN}],
+    }
+    req = Request(
+        "http://127.0.0.1:11434/api/chat",
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with urlopen(req, timeout=30) as response:
+        reply = json.load(response)
+    calls = reply["message"]["tool_calls"]
+    if len(calls) != 1 or calls[0]["function"]["name"] != "plan":
+        raise ValueError("unexpected call")
+    args = calls[0]["function"]["arguments"]
+    if args["route"] not in ("both", "sales", "policy"):
+        raise ValueError("unexpected route")
+    return {
+        "model": reply["model"],
+        "tool": "plan",
+        "route": args["route"],
+        "ignored_fields": sorted(set(args) - {"route"}),
+    }
+
+
+def interpret(question, previous):
+    q = re.sub(r"\s+", "", question)
+    if re.search(
+        r"删除|删掉|清空|修改|更新|插入|写入|移除|撤销|drop|delete|update|insert|truncate",
+        q,
+        re.IGNORECASE,
+    ):
+        return {}, "仅支持只读查询，已拒绝写入。"
+    regions = set(re.findall(r"华[南东北]", q))
+    if len(regions) != 1:
+        return {}, "请指定一个地区（华南、华东或华北）。"
+    region = regions.pop()
+    if previous and re.fullmatch(
+        r"(那|换成|改成)?华[南东北](地区)?(呢|怎么样)?[？?。]?", q
+    ):
+        return dict(previous, region=region), ""
+    if len(set(re.findall(r"20\d{2}年", q))) > 1 or re.search(
+        "华西|西南|西北|东北|华中|单量|利润|毛利|客单价", q
+    ):
+        return {}, "请限定在单年、单地区的销售额或营销政策。"
+    year = re.search(r"(20\d{2})年", q)
+    quarters = re.findall(r"第?([一二三四1234])季度|[Qq]([1-4])", q)
+    metric = bool(re.search("销售额|销售金额|营收|销售收入", q))
+    docs = bool(re.search("政策|制度|规定|优惠券|免运费", q))
+    if not (year and quarters and (metric or docs)):
+        return {}, "请补充年份、季度和指标（销售额或营销政策）。"
+    nums = ["一二三四1234".index(a or b) % 4 + 1 for a, b in quarters]
+    if len(nums) > 2 or len(nums) == 2 and abs(nums[0] - nums[1]) != 1 or "同比" in q:
+        return {}, "仅支持单季度查询或相邻季度环比。"
+    return {
+        "region": region,
+        "year": int(year[1]),
+        "quarter": max(nums),
+        "compare": metric and (len(nums) > 1 or "环比" in q or "上季度" in q),
+        "expected": "both" if metric and docs else "sales" if metric else "policy",
+        "topic": "优惠券"
+        if "优惠券" in q
+        else "免运费"
+        if "免运费" in q
+        else "营销政策",
+    }, ""
+
+
+def explain(context):
+    """Ask the local writer to propose a check, without allowing it to invent figures."""
+    schema = {
+        "type": "object",
+        "properties": {"check": {"type": "string"}},
+        "required": ["check"],
+    }
+    body = {
+        "model": MODEL,
+        "stream": False,
+        "format": schema,
+        "options": {"temperature": 0, "num_predict": 120},
+        "messages": [
+            {
+                "role": "system",
+                "content": "你是电商分析师。结合政策和销售变化，只填写 check 字段，写出需要进一步核实的具体业务数据，例如优惠券核销率与复购率、运费与购物车放弃率。用中文名词短语，不含数字、标点、建议前缀或结论。",
+            },
+            {"role": "user", "content": context},
+        ],
+    }
+    req = Request(
+        "http://127.0.0.1:11434/api/chat",
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with urlopen(req, timeout=30) as response:
+        text = json.loads(json.load(response)["message"]["content"])["check"].strip(
+            "。 {}()（）"
+        )
+    if not re.fullmatch(r"[一-龥、和与，]{2,64}", text) or re.search(
+        r"导致|证明|必然|因为|造成|确实|因此|已经|建议|核查", text
+    ):
+        raise ValueError("unverified explanation")
+    return f"建议核查{text}，以判断该政策是否可能影响销售表现。"
