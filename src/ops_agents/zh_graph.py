@@ -6,7 +6,8 @@ from typing import TypedDict
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 
-from .zh_router import explain, interpret, qwen
+from .zh_router import interpret
+from .providers import adapters, usage
 from .zh_tools import percentage, policy, sales
 
 
@@ -23,6 +24,7 @@ class State(TypedDict, total=False):
 def attempt(fn, arg, name, trace):
     for i in range(1, 3):
         try:
+            usage.set(None)
             value = fn(arg)
             trace.append(
                 {
@@ -30,6 +32,7 @@ def attempt(fn, arg, name, trace):
                     "attempt": i,
                     "args": arg if isinstance(arg, dict) else {},
                     "result": value,
+                    **({"usage":usage.get()} if usage.get() else {}),
                 }
             )
             return value
@@ -53,7 +56,9 @@ def attempt(fn, arg, name, trace):
     return None
 
 
-def build(router=qwen, sales_tool=sales, policy_tool=policy, writer=explain):
+def build(router=None, sales_tool=sales, policy_tool=policy, writer=None):
+    router=router or adapters()[0]
+    writer=writer or adapters()[1]
     def supervisor(state):
         question = state["question"]
         prior = state.get("context", {})
@@ -78,7 +83,7 @@ def build(router=qwen, sales_tool=sales, policy_tool=policy, writer=explain):
             prompt = f"{ctx['year']}年Q{ctx['quarter']}{ctx['region']}{subject}"
         plan = attempt(router, prompt, "plan", out["trace"])
         if not plan:
-            return dict(out, answer="模型未返回有效计划，已停止。请检查本地模型服务。")
+            return dict(out, answer="模型未返回有效计划，已停止。请检查模型配置或服务。")
         choice = plan["route"]
         if choice != ctx["expected"]:
             out["trace"].append(

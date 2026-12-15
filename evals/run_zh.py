@@ -1,7 +1,8 @@
-"""Run the six acceptance scenarios against the real local Qwen model."""
+"""Run the six acceptance scenarios against the selected model."""
 
 import json
 
+from ops_agents.providers import adapters
 from ops_agents.graph import ask
 from ops_agents.zh_data import DB
 from ops_agents.zh_graph import build
@@ -16,9 +17,9 @@ def main():
         print(json.dumps(dict(thread=thread, **result), ensure_ascii=False), flush=True)
         if result["route"]:
             assert any(
-                t.get("result", {}).get("model") == "qwen2.5:3b"
+                t.get("result", {}).get("model") == adapters()[2]
                 for t in result["trace"]
-                if t["tool"] == "plan"
+                if t.get("tool") == "plan"
             )
         return result
 

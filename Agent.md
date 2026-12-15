@@ -50,4 +50,4 @@
 
 ## 开发进度
 
-首版范围已确定，暂无未决范围问题。M0 已复现，[M1 中文数据](evidence/M1/README.md)已验收。[M2 本地 Qwen 验收](evidence/M2/README.md)通过，DeepSeek 待复测。M3–M5 尚未启动。项目由 Xx329 在 GitHub 私有仓库 enterprise-data-agent 中管理，保持私有。
+首版范围已确定，暂无未决范围问题。M0 已复现，[M1 中文数据](evidence/M1/README.md)已验收。[M2 本地 Qwen 验收](evidence/M2/README.md)通过，DeepSeek 同题复测通过。M3–M5 尚未启动。项目由 Xx329 在 GitHub 私有仓库 enterprise-data-agent 中管理，保持私有。

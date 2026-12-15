@@ -13,3 +13,8 @@ data/ops.db
 *.db
 *.pem
 *.key
+
+web/node_modules/
+web/dist/
+*.db-*
+.ruff_cache/
