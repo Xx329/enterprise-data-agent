@@ -9,7 +9,7 @@ from langgraph.graph import END, START, StateGraph
 
 from .providers import ProviderError, adapters, usage
 from .zh_router import interpret
-from .zh_tools import percentage, policy, sales
+from .zh_tools import Period, percentage, policy, sales
 
 
 class State(TypedDict, total=False):
@@ -24,6 +24,7 @@ class State(TypedDict, total=False):
 
 def attempt(fn, arg, name, trace):
     for i in range(1, 3):
+        started = time.monotonic()
         try:
             usage.set(None)
             value = fn(arg)
@@ -31,6 +32,7 @@ def attempt(fn, arg, name, trace):
                 {
                     "tool": name,
                     "attempt": i,
+                    "elapsed_ms": round((time.monotonic() - started) * 1000, 2),
                     "args": arg if isinstance(arg, dict) else {},
                     "result": value,
                     **({"usage": usage.get()} if usage.get() else {}),
@@ -50,6 +52,7 @@ def attempt(fn, arg, name, trace):
                 {
                     "tool": name,
                     "attempt": i,
+                    "elapsed_ms": round((time.monotonic() - started) * 1000, 2),
                     "args": arg if isinstance(arg, dict) else {},
                     "error": type(error).__name__,
                 }
@@ -177,22 +180,31 @@ def review_and_render(state, writer):
                 "政策检索失败，已停止重试。" if docs is None else "未检索到适用政策。"
             )
             partial = True
+        begin, stop = Period(
+            **{k: ctx[k] for k in ("region", "year", "quarter")}
+        ).bounds()
+        accepted = 0
         for doc in docs or []:
-            if doc["region"] != ctx["region"]:
+            if (
+                doc["region"] != ctx["region"]
+                or doc["start"] >= stop
+                or doc["end"] < begin
+            ):
                 partial = True
-                lines.append("政策地区不一致，已排除。")
+                lines.append("政策地区或时间不一致，已排除。")
                 continue
+            accepted += 1
             lines.append(
                 f"[{doc['code']}] {doc['start']} 至 {doc['end']} {doc['text']}"
             )
-            if len(values) == 2:
-                suggestion = attempt(writer, "\n".join(lines), "writer", trace)
-                if suggestion:
-                    lines.append(suggestion)
-                else:
-                    partial = True
-                    lines.append("未获得可核实的分析建议，保留订单与政策原文。")
-                lines.append("当前数据不足以证明政策与销售变化的因果关系。")
+        if accepted and len(values) == 2:
+            suggestion = attempt(writer, "\n".join(lines), "writer", trace)
+            if suggestion:
+                lines.append(suggestion)
+            else:
+                partial = True
+                lines.append("未获得可核实的分析建议，保留订单与政策原文。")
+            lines.append("当前数据不足以证明政策与销售变化的因果关系。")
     return {
         "trace": trace,
         "answer": "\n".join(lines),

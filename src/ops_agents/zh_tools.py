@@ -1,5 +1,6 @@
 """Read-only, parameterized tools for quarterly sales and policy evidence."""
 
+import os
 import sqlite3
 from contextlib import closing
 from datetime import date
@@ -7,9 +8,9 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from langchain_core.tools import tool
 from pydantic import BaseModel, ConfigDict, Field
-from sklearn.feature_extraction.text import TfidfVectorizer
 
 from . import zh_data
+from .search import retrieve
 from .sql_tools import validate_query
 
 
@@ -33,6 +34,17 @@ def sales(region: str, year: int, quarter: int) -> dict:
         "SELECT count(*), sum(cents) FROM orders WHERE region=? "
         "AND paid_on>=? AND paid_on<? AND status='完成'"
     )
+    if os.getenv("ZH_ORDERS") == "mysql":
+        from .backends import aggregate, table
+
+        sql = sql.replace("FROM orders ", f"FROM {table()} ").replace("?", "%s")
+        count, cents = aggregate(sql, (region, start, stop))
+        return {
+            "sql": sql,
+            "params": [region, start, stop],
+            "count": count,
+            "cents": cents,
+        }
     with closing(
         sqlite3.connect(zh_data.DB.as_uri() + "?mode=ro", uri=True, timeout=2)
     ) as con:
@@ -49,16 +61,7 @@ def policy(region: str, year: int, quarter: int, query: str) -> list:
         for p in zh_data.records("policies.csv")
         if p["region"] == region and p["start"] < stop and p["end"] >= start
     ]
-    if not docs:
-        return []
-    vec = TfidfVectorizer(analyzer="char", ngram_range=(2, 3))
-    matrix = vec.fit_transform([p["text"] for p in docs])
-    scores = (matrix @ vec.transform([query]).T).toarray().ravel()
-    return [
-        dict(docs[i], score=round(float(scores[i]), 5))
-        for i in scores.argsort()[::-1][:3]
-        if scores[i] > 0
-    ]
+    return retrieve(docs, query, os.getenv("ZH_SEARCH", "char"))
 
 
 def percentage(now, prior):

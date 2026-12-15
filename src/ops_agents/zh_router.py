@@ -1,6 +1,7 @@
 """Route through Ollama function calling, then enforce the supported query scope."""
 
 import json
+import os
 import re
 from urllib.request import Request, urlopen
 
@@ -34,7 +35,7 @@ def qwen(question):
         "tools": [{"type": "function", "function": PLAN}],
     }
     req = Request(
-        "http://127.0.0.1:11434/api/chat",
+        os.getenv("OLLAMA_URL", "http://127.0.0.1:11434") + "/api/chat",
         data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"},
     )
@@ -77,7 +78,12 @@ def interpret(question, previous):
     year = re.search(r"(20\d{2})年", q)
     quarters = re.findall(r"第?([一二三四1234])季度|[Qq]([1-4])", q)
     metric = bool(re.search("销售额|销售金额|营收|销售收入", q))
-    docs = bool(re.search("政策|制度|规定|优惠券|免运费", q))
+    docs = bool(
+        re.search(
+            "政策|制度|规定|优惠券|免运费|包邮|退货|积分|换货|运费险|发货|发票|满减|收货地址|生日|首单",
+            q,
+        )
+    )
     if not (year and quarters and (metric or docs)):
         return {}, "请补充年份、季度和指标（销售额或营销政策）。"
     nums = ["一二三四1234".index(a or b) % 4 + 1 for a, b in quarters]
@@ -89,7 +95,9 @@ def interpret(question, previous):
         "quarter": max(nums),
         "compare": metric and (len(nums) > 1 or "环比" in q or "上季度" in q),
         "expected": "both" if metric and docs else "sales" if metric else "policy",
-        "topic": "优惠券"
+        "topic": re.sub(r"20\d{2}年|华[东南北]|第?[一二三四1-4]季度", "", q)
+        if os.getenv("ZH_DATASET") == "scale"
+        else "优惠券"
         if "优惠券" in q
         else "免运费"
         if "免运费" in q
@@ -118,7 +126,7 @@ def explain(context):
         ],
     }
     req = Request(
-        "http://127.0.0.1:11434/api/chat",
+        os.getenv("OLLAMA_URL", "http://127.0.0.1:11434") + "/api/chat",
         data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"},
     )

@@ -1,0 +1,149 @@
+{
+  "mode": "hybrid",
+  "metrics": {
+    "top1": 9,
+    "top5": 10,
+    "questions": 12,
+    "abstained": 3,
+    "negatives": 4,
+    "median_ms": 1.0950000000000002
+  },
+  "results": [
+    {
+      "question": "新买家第一次下单能同时使用几张券",
+      "expected": "华南-2025Q2-welcome",
+      "ranked": [
+        "华南-2025Q2-discount",
+        "华南-2025Q2-dispatch"
+      ],
+      "ms": 23.79
+    },
+    {
+      "question": "付款后多久能收到电子发票",
+      "expected": "华东-2025Q1-invoice",
+      "ranked": [
+        "华东-2025Q1-invoice",
+        "华东-2025Q1-refund"
+      ],
+      "ms": 1.5
+    },
+    {
+      "question": "退货后优惠券会不会退还",
+      "expected": "华北-2024Q4-refund",
+      "ranked": [
+        "华北-2024Q4-refund",
+        "华北-2024Q4-expiry",
+        "华北-2024Q4-welcome"
+      ],
+      "ms": 1.17
+    },
+    {
+      "question": "多少元包邮",
+      "expected": "华南-2024Q3-shipping",
+      "ranked": [],
+      "ms": 1.08
+    },
+    {
+      "question": "生日月能领什么礼品",
+      "expected": "华南-2025Q3-birthday",
+      "ranked": [
+        "华南-2025Q3-birthday"
+      ],
+      "ms": 1.1
+    },
+    {
+      "question": "订单积分如何累计",
+      "expected": "华东-2024Q3-points",
+      "ranked": [
+        "华东-2024Q3-points",
+        "华东-2024Q3-exchange",
+        "华东-2024Q3-shipping"
+      ],
+      "ms": 1.05
+    },
+    {
+      "question": "购买运费险要在何时完成",
+      "expected": "华北-2025Q1-insurance",
+      "ranked": [
+        "华北-2025Q1-insurance",
+        "华北-2025Q1-shipping"
+      ],
+      "ms": 1.09
+    },
+    {
+      "question": "换货需要出示哪些材料",
+      "expected": "华东-2025Q2-exchange",
+      "ranked": [
+        "华东-2025Q2-exchange"
+      ],
+      "ms": 1.12
+    },
+    {
+      "question": "最晚什么时候能改收货地址",
+      "expected": "华南-2024Q4-address",
+      "ranked": [
+        "华南-2024Q4-address"
+      ],
+      "ms": 1.1
+    },
+    {
+      "question": "发货需要等待几天",
+      "expected": "华东-2025Q4-dispatch",
+      "ranked": [
+        "华东-2025Q4-dispatch",
+        "华东-2025Q4-exchange"
+      ],
+      "ms": 1.04
+    },
+    {
+      "question": "会员领到的优惠券多久失效",
+      "expected": "华北-2024Q1-expiry",
+      "ranked": [
+        "华北-2024Q1-refund",
+        "华北-2024Q1-expiry",
+        "华北-2024Q1-welcome",
+        "华北-2024Q1-birthday",
+        "华北-2024Q1-discount"
+      ],
+      "ms": 1.12
+    },
+    {
+      "question": "满减优惠能和会员折扣一起用吗",
+      "expected": "华北-2025Q4-discount",
+      "ranked": [
+        "华北-2025Q4-discount",
+        "华北-2025Q4-expiry",
+        "华北-2025Q4-welcome",
+        "华北-2025Q4-birthday",
+        "华北-2025Q4-refund"
+      ],
+      "ms": 1.14
+    },
+    {
+      "question": "包邮条件",
+      "expected": null,
+      "ranked": [],
+      "ms": 0.0
+    },
+    {
+      "question": "会员折扣",
+      "expected": null,
+      "ranked": [],
+      "ms": 0.0
+    },
+    {
+      "question": "宠物托管收费标准",
+      "expected": null,
+      "ranked": [],
+      "ms": 1.07
+    },
+    {
+      "question": "海外旅游签证怎么申请",
+      "expected": null,
+      "ranked": [
+        "华东-2025Q2-exchange"
+      ],
+      "ms": 1.09
+    }
+  ]
+}

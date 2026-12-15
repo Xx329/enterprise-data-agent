@@ -1,0 +1,50 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: eda
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?required}
+      MYSQL_USER: importer
+      MYSQL_PASSWORD: ${MYSQL_IMPORT_PASSWORD:?required}
+      MYSQL_READER_PASSWORD: ${MYSQL_READER_PASSWORD:?required}
+    volumes:
+      - orders:/var/lib/mysql
+      - ./scripts/reader.sh:/docker-entrypoint-initdb.d/10-reader.sh:ro
+    healthcheck:
+      test: ["CMD","mysqladmin","ping","-h","127.0.0.1"]
+      interval: 5s
+      retries: 30
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server","--appendonly","yes"]
+    volumes: ["sessions:/data"]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      retries: 10
+  importer:
+    build: .
+    command: ["python","scripts/import_orders.py"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      ZH_DATASET: ${ZH_DATASET:-demo}
+      MYSQL_HOST: mysql
+      MYSQL_IMPORT_USER: importer
+      MYSQL_IMPORT_PASSWORD: ${MYSQL_IMPORT_PASSWORD:?required}
+  web:
+    depends_on:
+      importer:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    environment:
+      ZH_ORDERS: mysql
+      MYSQL_HOST: mysql
+      MYSQL_USER: reader
+      MYSQL_PASSWORD: ${MYSQL_READER_PASSWORD:?required}
+      ZH_REDIS_URL: redis://redis:6379/0
+volumes:
+  orders:
+  sessions:

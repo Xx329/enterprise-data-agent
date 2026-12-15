@@ -9,15 +9,19 @@ import time
 from contextlib import closing
 from pathlib import Path
 from threading import Lock
-from typing import Annotated, Literal
+from typing import Annotated
 
 import httpx
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, StringConstraints
+from redis.exceptions import RedisError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .backends import sessions
 from .providers import adapters
+from .telemetry import publish
 from .zh_graph import build
 from .zh_tools import Period, policy
 
@@ -34,7 +38,9 @@ class Question(BaseModel):
 
 
 class Search(Period):
-    query: Literal["营销政策", "免运费", "优惠券"]
+    query: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=280)
+    ]
 
 
 catalog = FastAPI(title="Policy catalog")
@@ -49,7 +55,13 @@ class PolicyClient:
     def invoke(self, args):
         try:
             r = httpx.post(
-                "http://127.0.0.1:8766/search", json=args, timeout=3, trust_env=False
+                os.getenv("POLICY_URL", "http://127.0.0.1:8766/search"),
+                json=args,
+                timeout=100
+                if os.getenv("ZH_SEARCH")
+                in ("bge", "dense", "rerank", "milvus", "qwen")
+                else 3,
+                trust_env=False,
             )
             r.raise_for_status()
             data = r.json()
@@ -79,6 +91,12 @@ def session(auth):
     if not auth.startswith("Bearer ") or len(auth) != 50:
         raise HTTPException(401)
     key = hashlib.sha256(auth[7:].encode()).hexdigest()
+    cache = sessions()
+    if cache is not None:
+        value = cache.get("eda:" + key)
+        if value is None:
+            raise HTTPException(401)
+        return key, json.loads(value)
     with closing(connect()) as db:
         row = db.execute(
             "SELECT history FROM sessions WHERE id=? AND touched>?",
@@ -92,13 +110,23 @@ def session(auth):
 app = FastAPI(title="Enterprise Data Agent")
 for service in (app, catalog):
     service.add_middleware(
-        TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
+        TrustedHostMiddleware,
+        allowed_hosts=["localhost", "127.0.0.1", "testserver", "catalog"],
     )
+
+
+@app.exception_handler(RedisError)
+async def unavailable(request, exc):
+    return JSONResponse(status_code=503, content={"detail": "会话服务暂时不可用"})
 
 
 @app.post("/api/session")
 def create(body: dict):
     token = secrets.token_urlsafe(32)
+    cache = sessions()
+    if cache is not None:
+        cache.set("eda:" + hashlib.sha256(token.encode()).hexdigest(), "[]", ex=86400)
+        return {"token": token}
     with closing(connect()) as db, db:
         db.execute("DELETE FROM sessions WHERE touched<?", (time.time() - 86400,))
         db.execute(
@@ -124,7 +152,13 @@ def workflow():
 @app.post("/api/ask")
 def query(body: Question, authorization: str = Header(default="")):
     key, _ = session(authorization)
-    with locks[int(key[:2], 16) % len(locks)]:
+    cache = sessions()
+    lock = (
+        cache.lock("eda:lock:" + key, timeout=600, blocking_timeout=4)
+        if cache is not None
+        else locks[int(key[:2], 16) % len(locks)]
+    )
+    with lock:
         _, turns = session(authorization)
         ctx = turns[-1]["context"] if turns else {}
         result = workflow().invoke(
@@ -132,6 +166,16 @@ def query(body: Question, authorization: str = Header(default="")):
             {"configurable": {"thread_id": key}},
         )
         result["model"] = adapters()[2]
+        publish(result)
+        if cache is not None:
+            if not cache.set(
+                "eda:" + key,
+                json.dumps((turns + [result])[-20:], ensure_ascii=False),
+                ex=86400,
+                xx=True,
+            ):
+                raise HTTPException(401)
+            return result
         with closing(connect()) as db, db:
             db.execute(
                 "UPDATE sessions SET history=?, touched=? WHERE id=?",

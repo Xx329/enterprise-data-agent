@@ -1,0 +1,27 @@
+services:
+  catalog:
+    build: .
+    command: ["python","-m","uvicorn","ops_agents.api:catalog","--host","0.0.0.0","--port","8766","--no-access-log"]
+    environment:
+      ZH_DATASET: ${ZH_DATASET:-demo}
+      ZH_SEARCH: ${ZH_SEARCH:-char}
+      OLLAMA_URL: http://host.docker.internal:11434
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request;urllib.request.urlopen('http://localhost:8766/openapi.json')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  web:
+    build: .
+    ports: ["127.0.0.1:8765:8765"]
+    depends_on:
+      catalog:
+        condition: service_healthy
+    environment:
+      ZH_DATASET: ${ZH_DATASET:-demo}
+      ZH_PROVIDER: ${ZH_PROVIDER:-qwen}
+      ZH_SEARCH: ${ZH_SEARCH:-char}
+      POLICY_HTTP: "1"
+      POLICY_URL: http://catalog:8766/search
+      OLLAMA_URL: http://host.docker.internal:11434
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
