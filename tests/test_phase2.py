@@ -1,4 +1,3 @@
-import hashlib
 import os
 from unittest.mock import MagicMock
 
@@ -54,9 +53,10 @@ def test_trace_allowlist(monkeypatch):
     monkeypatch.setattr(langfuse, "get_client", lambda: client)
     telemetry.publish(
         {
-            "status": "ok",
+            "status": "PRIVATE",
             "trace": [
                 {
+                    "elapsed_ms": "PRIVATE",
                     "tool": "plan",
                     "args": "PRIVATE",
                     "result": "PRIVATE",
@@ -82,9 +82,7 @@ def test_live_redis(monkeypatch):
 
     def login():
         token = c.post("/api/session", json={}).json()["token"]
-        return {"Authorization": "Bearer " + token}, "eda:" + hashlib.sha256(
-            token.encode()
-        ).hexdigest()
+        return {"Authorization": "Bearer " + token}, "eda:" + api.session_key(token)
 
     a, key = login()
     b, other = login()
@@ -96,6 +94,9 @@ def test_live_redis(monkeypatch):
         assert "8,000" in r.json()["answer"]
         assert c.get("/api/history", headers=b).json()["turns"] == []
         assert len(c.get("/api/history", headers=a).json()["turns"]) == 1
+        with monkeypatch.context() as m:
+            m.setattr(api, "DATA", api.DATA / "scale")
+            assert c.get("/api/history", headers=a).status_code == 401
         cache.expire(key, 0)
         assert c.get("/api/history", headers=a).status_code == 401
     finally:
@@ -134,3 +135,125 @@ def test_in_memory_langfuse_export(monkeypatch):
     assert len({s.context.trace_id for s in spans}) == 1
     assert "PRIVATE_USER_DATA" not in str([s.attributes for s in spans])
     sdk.shutdown()
+
+
+def test_dataset_sessions(monkeypatch, tmp_path):
+    monkeypatch.setattr(api, "STORE", tmp_path / "session.db")
+    monkeypatch.setattr(api, "sessions", lambda: None)
+    client = TestClient(api.app)
+
+    def login():
+        return {
+            "Authorization": "Bearer "
+            + client.post("/api/session", json={}).json()["token"]
+        }
+
+    first = login()
+    with monkeypatch.context() as m:
+        m.setattr(api, "DATA", tmp_path / "scale")
+        assert client.get("/api/history", headers=first).status_code == 401
+        second = login()
+        assert client.get("/api/history", headers=second).status_code == 200
+    assert client.get("/api/history", headers=second).status_code == 401
+    assert client.get("/api/history", headers=first).status_code == 200
+
+
+def test_rerank_failure_boundaries(monkeypatch):
+    items = [{"text": "生日会员优惠"}]
+    scorer = MagicMock()
+    monkeypatch.setattr(search, "rerank", scorer)
+    monkeypatch.setattr(
+        search, "embed", MagicMock(side_effect=httpx.ConnectError("offline"))
+    )
+    assert search.retrieve(items, "生日", "rerank")[0]["method"] == "hybrid"
+    scorer.assert_not_called()
+    with pytest.raises(httpx.ConnectError):
+        search.retrieve(items, "生日", "rerank", strict=True)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [None, [], [{"index": 0, "score": float("nan")}], [{"index": False, "score": 1}]],
+)
+def test_invalid_rerank(monkeypatch, bad):
+    monkeypatch.setenv("RERANK_URL", "http://localhost/rerank")
+    response = MagicMock()
+    response.json.return_value = bad
+    monkeypatch.setattr(search.httpx, "post", lambda *a, **kw: response)
+    with pytest.raises(ValueError):
+        search.rerank("生日", [{"text": "会员生日"}])
+
+
+def test_pair_endpoint(monkeypatch):
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from ops_agents import rerank_service
+
+    tokenizer, model = MagicMock(), MagicMock()
+    tokenizer.encode_batch.return_value = [
+        SimpleNamespace(ids=[1, 2]),
+        SimpleNamespace(ids=[3, 4]),
+    ]
+    model.get_inputs.return_value = [SimpleNamespace(name="input_ids")]
+    model.run.return_value = [np.asarray([[-2.0], [2.0]])]
+    monkeypatch.setenv("RERANK_DIR", ".")
+    monkeypatch.setattr(rerank_service, "load_model", lambda folder: (tokenizer, model))
+    with TestClient(rerank_service.app) as client:
+        body = {"query": "折扣", "texts": ["礼物", "优惠"]}
+        response = client.post("/rerank", json=body).json()
+        assert [r["index"] for r in response] == [0, 1]
+        assert 0 < response[0]["score"] < 0.5 < response[1]["score"] < 1
+        tokenizer.encode_batch.assert_called_once_with(
+            [("折扣", "礼物"), ("折扣", "优惠")]
+        )
+        assert (
+            client.post("/rerank", json={**body, "texts": ["a"] * 9}).status_code == 422
+        )
+        assert model.run.call_count == 1
+
+
+def test_invalid_storage_settings(monkeypatch):
+    from ops_agents.zh_data import dataset_root
+
+    monkeypatch.setenv("ZH_DATASET", "scle")
+    with pytest.raises(ValueError, match="ZH_DATASET"):
+        dataset_root()
+    monkeypatch.setenv("ZH_ORDERS", "mysl")
+    with pytest.raises(ValueError, match="ZH_ORDERS"):
+        sales.invoke({"region": "华北", "year": 2025, "quarter": 1})
+
+
+def test_milvus_lite_index(monkeypatch, tmp_path):
+    import numpy as np
+
+    from ops_agents import vector_store
+
+    pytest.importorskip("milvus_lite")
+    pytest.importorskip("pymilvus")
+    monkeypatch.setenv("ZH_MILVUS_URI", str(tmp_path / "policies.db"))
+    vectors = MagicMock(return_value=np.eye(2, 1024))
+    monkeypatch.setattr(vector_store, "embed", vectors)
+    docs = [{"text": "会员生日"}, {"text": "修改地址"}]
+    vector_store.client.cache_clear()
+    db = vector_store.client()
+    try:
+        for i in range(2):
+            if i:
+                db.release_collection(collection_name=db.list_collections()[0])
+            scores = vector_store.milvus_scores(docs, np.eye(2, 1024)[i])
+            np.testing.assert_allclose(scores, np.eye(2)[i], atol=1e-6)
+        vectors.assert_called_once()
+    finally:
+        db.close()
+        vector_store.client.cache_clear()
+
+
+def test_standalone_bm25():
+    items = [{"text": t} for t in ("运费险", "会员生日", "修改地址")]
+    assert not search.retrieve(items, "险", "char")
+    result = search.retrieve(items, "险", "bm25")
+    assert [r["text"] for r in result] == ["运费险"]
+    assert result[0]["method"] == "bm25"
+    assert not search.retrieve(items, "发票", "bm25")

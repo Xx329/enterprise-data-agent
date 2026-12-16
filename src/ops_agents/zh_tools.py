@@ -34,7 +34,10 @@ def sales(region: str, year: int, quarter: int) -> dict:
         "SELECT count(*), sum(cents) FROM orders WHERE region=? "
         "AND paid_on>=? AND paid_on<? AND status='完成'"
     )
-    if os.getenv("ZH_ORDERS") == "mysql":
+    backend = os.getenv("ZH_ORDERS", "sqlite")
+    if backend not in {"sqlite", "mysql"}:
+        raise ValueError("ZH_ORDERS must be sqlite or mysql")
+    if backend == "mysql":
         from .backends import aggregate, table
 
         sql = sql.replace("FROM orders ", f"FROM {table()} ").replace("?", "%s")
@@ -54,7 +57,7 @@ def sales(region: str, year: int, quarter: int) -> dict:
 
 @tool
 def policy(region: str, year: int, quarter: int, query: str) -> list:
-    """按区域和有效期过滤，再以中文字符 TF-IDF 检索政策原文。"""
+    """按区域和有效期过滤，再按所选模式检索政策原文。"""
     start, stop = Period(region=region, year=year, quarter=quarter).bounds()
     docs = [
         p

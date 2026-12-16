@@ -22,6 +22,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .backends import sessions
 from .providers import adapters
 from .telemetry import publish
+from .zh_data import DATA
 from .zh_graph import build
 from .zh_tools import Period, policy
 
@@ -87,10 +88,15 @@ def connect():
     return con
 
 
+def session_key(token):
+    # Legacy sessions had no dataset marker and cannot safely be reassigned.
+    return hashlib.sha256(f"{DATA.name}:{token}".encode()).hexdigest()
+
+
 def session(auth):
     if not auth.startswith("Bearer ") or len(auth) != 50:
         raise HTTPException(401)
-    key = hashlib.sha256(auth[7:].encode()).hexdigest()
+    key = session_key(auth[7:])
     cache = sessions()
     if cache is not None:
         value = cache.get("eda:" + key)
@@ -125,13 +131,13 @@ def create(body: dict):
     token = secrets.token_urlsafe(32)
     cache = sessions()
     if cache is not None:
-        cache.set("eda:" + hashlib.sha256(token.encode()).hexdigest(), "[]", ex=86400)
+        cache.set("eda:" + session_key(token), "[]", ex=86400)
         return {"token": token}
     with closing(connect()) as db, db:
         db.execute("DELETE FROM sessions WHERE touched<?", (time.time() - 86400,))
         db.execute(
             "INSERT INTO sessions VALUES(?,?,?)",
-            (hashlib.sha256(token.encode()).hexdigest(), time.time(), "[]"),
+            (session_key(token), time.time(), "[]"),
         )
     return {"token": token}
 

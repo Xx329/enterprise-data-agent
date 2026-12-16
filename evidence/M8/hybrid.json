@@ -6,7 +6,7 @@
     "questions": 12,
     "abstained": 3,
     "negatives": 4,
-    "median_ms": 1.0950000000000002
+    "median_ms": 1.11
   },
   "results": [
     {
@@ -16,7 +16,7 @@
         "华南-2025Q2-discount",
         "华南-2025Q2-dispatch"
       ],
-      "ms": 23.79
+      "ms": 5.0
     },
     {
       "question": "付款后多久能收到电子发票",
@@ -25,7 +25,7 @@
         "华东-2025Q1-invoice",
         "华东-2025Q1-refund"
       ],
-      "ms": 1.5
+      "ms": 1.37
     },
     {
       "question": "退货后优惠券会不会退还",
@@ -49,7 +49,7 @@
       "ranked": [
         "华南-2025Q3-birthday"
       ],
-      "ms": 1.1
+      "ms": 1.11
     },
     {
       "question": "订单积分如何累计",
@@ -59,7 +59,7 @@
         "华东-2024Q3-exchange",
         "华东-2024Q3-shipping"
       ],
-      "ms": 1.05
+      "ms": 1.08
     },
     {
       "question": "购买运费险要在何时完成",
@@ -68,7 +68,7 @@
         "华北-2025Q1-insurance",
         "华北-2025Q1-shipping"
       ],
-      "ms": 1.09
+      "ms": 1.14
     },
     {
       "question": "换货需要出示哪些材料",
@@ -76,7 +76,7 @@
       "ranked": [
         "华东-2025Q2-exchange"
       ],
-      "ms": 1.12
+      "ms": 1.15
     },
     {
       "question": "最晚什么时候能改收货地址",
@@ -84,7 +84,7 @@
       "ranked": [
         "华南-2024Q4-address"
       ],
-      "ms": 1.1
+      "ms": 1.14
     },
     {
       "question": "发货需要等待几天",
@@ -93,7 +93,7 @@
         "华东-2025Q4-dispatch",
         "华东-2025Q4-exchange"
       ],
-      "ms": 1.04
+      "ms": 1.1
     },
     {
       "question": "会员领到的优惠券多久失效",
@@ -105,7 +105,7 @@
         "华北-2024Q1-birthday",
         "华北-2024Q1-discount"
       ],
-      "ms": 1.12
+      "ms": 1.11
     },
     {
       "question": "满减优惠能和会员折扣一起用吗",
@@ -117,7 +117,7 @@
         "华北-2025Q4-birthday",
         "华北-2025Q4-refund"
       ],
-      "ms": 1.14
+      "ms": 1.15
     },
     {
       "question": "包邮条件",
@@ -135,7 +135,7 @@
       "question": "宠物托管收费标准",
       "expected": null,
       "ranked": [],
-      "ms": 1.07
+      "ms": 1.08
     },
     {
       "question": "海外旅游签证怎么申请",
@@ -143,7 +143,7 @@
       "ranked": [
         "华东-2025Q2-exchange"
       ],
-      "ms": 1.09
+      "ms": 1.08
     }
   ]
 }

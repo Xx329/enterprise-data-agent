@@ -2,16 +2,24 @@
 
 import logging
 import os
+from math import isfinite
 
 
-def publish(result):
+def publish(result, *, client=None):
     if os.getenv("ZH_TRACE") != "1":
         return
     try:
         from langfuse import get_client
 
-        with get_client().start_as_current_observation(
-            name="zh.ask", metadata={"status": result["status"]}
+        sdk = client if client is not None else get_client()
+        status = result["status"]
+        with sdk.start_as_current_observation(
+            name="zh.ask",
+            metadata={
+                "status": status
+                if status in ("ok", "partial", "stopped")
+                else "unknown"
+            },
         ) as root:
             for t in result["trace"]:
                 name = t.get("tool", "correction")
@@ -22,12 +30,14 @@ def publish(result):
                     for k, v in t.get("usage", {}).items()
                     if k in ("ms", "total_tokens") and isinstance(v, int)
                 }
+                elapsed = t.get("elapsed_ms")
+                if type(elapsed) in (int, float) and isfinite(elapsed) and elapsed >= 0:
+                    stats["elapsed_ms"] = elapsed
                 child = root.start_observation(
                     name=name,
                     metadata={
                         **stats,
                         "failed": "error" in t,
-                        "elapsed_ms": t.get("elapsed_ms", 0),
                     },
                 )
                 child.end()

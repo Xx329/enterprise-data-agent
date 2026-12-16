@@ -23,7 +23,8 @@ def sessions():
 def mysql(admin=False):
     prefix = "MYSQL_IMPORT_" if admin else "MYSQL_"
     return pymysql.connect(
-        host=os.environ["MYSQL_HOST"],
+        host=os.getenv("MYSQL_HOST", "localhost"),
+        unix_socket=os.getenv("MYSQL_UNIX_SOCKET"),
         port=int(os.getenv("MYSQL_PORT", "3306")),
         user=os.environ[prefix + "USER"],
         password=os.environ[prefix + "PASSWORD"],

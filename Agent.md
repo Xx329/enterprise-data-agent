@@ -50,7 +50,7 @@
 
 ## 开发进度
 
-首版范围已确定，暂无未决范围问题。M0 已复现，[M1 中文数据](evidence/M1/README.md)已验收。[M2 本地 Qwen 验收](evidence/M2/README.md)通过，DeepSeek 同题复测通过。[M3 本地交互](evidence/M3/README.md)已验收，[M4 小样本对照](evidence/M4/README.md)已完成，[M5 本地复现](evidence/M5/README.md)已通过。当前以 SQLite 和独立本地政策服务运行。BGE-M3 下载中止，向量实验使用 LSA，未验证神经重排或生产服务栈。下次扩展前先核对这些限制和最新用户要求。项目由 Xx329 在 GitHub 私有仓库 enterprise-data-agent 中管理，保持私有。
+首版范围已确定，暂无未决范围问题。M0 已复现，[M1 中文数据](evidence/M1/README.md)已验收。[M2 本地 Qwen 验收](evidence/M2/README.md)通过，DeepSeek 同题复测通过。[M3 本地交互](evidence/M3/README.md)已验收，[M4 小样本对照](evidence/M4/README.md)已完成，[M5 本地复现](evidence/M5/README.md)已通过。首版使用 SQLite 和独立本地政策服务，M4 的向量实验使用 LSA。第二阶段进度见文末。项目由 Xx329 在 GitHub 私有仓库 enterprise-data-agent 中管理，保持私有。
 
 ## 第二阶段 · 观澜后端升级
 
@@ -80,3 +80,9 @@
 ### 后端验收边界
 
 本机内存 8 GB，尚未检测到 Docker 命令。保留 SQLite 轻量演示，服务按需启用，独立记录每项真实运行或未验证的结果。测试数据与原演示库隔离。同地区、同期要有多条相似政策，独立题集在评测前固定。记录检索命中、耗时和失败样本。模型不可用时保留现有检索。日志默认不发送到外部服务。
+
+### 2026-12-16 后端复测
+
+- [M7](evidence/M7/README.md) 固定的 5 万笔订单、288 条政策和 16 道题保持不变。[M8](evidence/M8/README.md) 已完成本机对照。BGE-M3 向量排序和 MiniLM 重排分别首位命中 12/12，正确留空 3/4。保持演示默认配置，保留失败样本。
+- [M9](evidence/M9/README.md) 已通过 MySQL 两次重启、24 组金额和笔数核对、Redis 隔离与过期、Langfuse 本地 SDK 调用链检查。未验证外部 Langfuse 控制台。测试运行 `python -m pytest -q`，启用独立 Redis 和 Milvus Lite 后 56 项通过。
+- [M10](evidence/M10/README.md) 本机 Qwen、DeepSeek 服务回归通过，`bash scripts/check_compose.sh --config-only` 通过。尚无 Docker 引擎，容器启动与重启未验收。详细命令与贡献清单见[后端指南](docs/backend.md)。下一步在具备 Docker 引擎的环境运行 `bash scripts/check_compose.sh`，检查构建、启动、重启和扩展库核对结果。M6 仍延后。

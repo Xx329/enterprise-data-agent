@@ -10,7 +10,16 @@ from tempfile import TemporaryDirectory
 from . import config  # noqa: F401 - load local environment before resolving dataset
 
 ROOT = Path(__file__).resolve().parents[2] / "data" / "zh"
-DATA = ROOT / "scale" if os.getenv("ZH_DATASET") == "scale" else ROOT
+
+
+def dataset_root():
+    dataset = os.getenv("ZH_DATASET", "demo")
+    if dataset not in {"demo", "scale"}:
+        raise ValueError("ZH_DATASET must be demo or scale")
+    return ROOT / "scale" if dataset == "scale" else ROOT
+
+
+DATA = dataset_root()
 DB = DATA / "sales.db"
 
 

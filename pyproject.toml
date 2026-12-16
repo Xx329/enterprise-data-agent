@@ -25,6 +25,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8","pyyaml>=6"]
 vector = ["pymilvus[milvus-lite]>=2.5,<3"]
+rerank = ["onnxruntime>=1.20,<2", "tokenizers>=0.20,<1"]
 
 [project.scripts]
 ops-agents = "ops_agents.cli:main"

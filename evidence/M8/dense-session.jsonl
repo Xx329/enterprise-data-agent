@@ -1,0 +1,3 @@
+{"status": "ok", "route": "both", "codes": ["华南-2025Q2-welcome", "华南-2025Q2-refund", "华南-2025Q2-expiry"], "methods": ["dense", "dense", "dense"]}
+{"status": "ok", "route": "both", "codes": ["华东-2025Q2-welcome", "华东-2025Q2-refund", "华东-2025Q2-expiry"], "methods": ["dense", "dense", "dense"]}
+{"status": "stopped", "route": "", "codes": [], "methods": []}

@@ -19,3 +19,4 @@ web/dist/
 *.db-*
 .ruff_cache/
 data/zh/scale/
+data/reranker/

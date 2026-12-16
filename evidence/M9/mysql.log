@@ -1,0 +1,30 @@
+MySQL 8.4.9 Unix socket, network disabled
+orders_demo 13
+orders_scale 50000
+Restart 1
+Verified existing table orders_demo 13
+Verified existing table orders_scale 50000
+Reader UPDATE denied (1142)
+Verified 24/24 partitions against SQLite and Python
+ok sales 2
+ok policy 2
+ok both 5
+ok both 5
+stopped  0
+partial both 4
+stopped  0
+PASS
+Scale follow-up, evidence and isolation passed
+Restart 2
+Verified existing table orders_demo 13
+Verified existing table orders_scale 50000
+Reader UPDATE denied (1142)
+Verified 24/24 partitions against SQLite and Python
+ok sales 2
+ok policy 2
+ok both 5
+ok both 5
+stopped  0
+partial both 4
+stopped  0
+PASS

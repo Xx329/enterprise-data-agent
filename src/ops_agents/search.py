@@ -26,7 +26,10 @@ def embed(texts):
     vectors = np.array(r.json()["embeddings"], dtype=float)
     if vectors.shape != (len(texts), 1024) or not np.isfinite(vectors).all():
         raise ValueError("invalid embeddings")
-    return vectors / np.maximum(1e-12, np.linalg.norm(vectors, axis=1, keepdims=True))
+    norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+    if np.any(norms < 1e-12) or not np.isfinite(norms).all():
+        raise ValueError("invalid embedding norm")
+    return vectors / norms
 
 
 def rerank(query, docs):
@@ -39,7 +42,17 @@ def rerank(query, docs):
     )
     r.raise_for_status()
     items = r.json()
-    if sorted(i["index"] for i in items) != list(range(len(docs))):
+    if (
+        not isinstance(items, list)
+        or any(
+            not isinstance(i, dict)
+            or type(i.get("index")) is not int
+            or type(i.get("score")) not in (float, int)
+            or not np.isfinite(i["score"])
+            for i in items
+        )
+        or sorted(i["index"] for i in items) != list(range(len(docs)))
+    ):
         raise ValueError("bad ranks")
     return [
         dict(docs[x["index"]], rerank_score=float(x["score"]))
@@ -85,16 +98,27 @@ def retrieve(docs, query, mode="char", limit=3, strict=False):
     if not docs:
         return []
     texts = tuple(d["text"] for d in docs)
-    if mode not in ("char", "hybrid", "qwen", "dense", "bge", "rerank", "milvus"):
+    if mode not in (
+        "char",
+        "bm25",
+        "hybrid",
+        "qwen",
+        "dense",
+        "bge",
+        "rerank",
+        "milvus",
+    ):
         raise ValueError("unknown search mode")
-    vec = TfidfVectorizer(analyzer="char", ngram_range=(2, 3))
-    base = (vec.fit_transform(texts) @ vec.transform([query]).T).toarray().ravel()
+    base = np.zeros(len(texts))
+    if mode != "bm25":
+        vec = TfidfVectorizer(analyzer="char", ngram_range=(2, 3))
+        base = (vec.fit_transform(texts) @ vec.transform([query]).T).toarray().ravel()
     score = base
     actual = mode
     if mode != "char":
         raw = BM25Okapi([grams(t) for t in texts]).get_scores(grams(query))
         bm = np.maximum(raw, 0) / max(1e-8, raw.max())
-        score = 0.55 * base + 0.45 * bm
+        score = bm if mode == "bm25" else 0.55 * base + 0.45 * bm
         if mode in ("dense", "bge", "milvus", "rerank"):
             try:
                 vector = embed((query,))[0]
@@ -109,6 +133,7 @@ def retrieve(docs, query, mode="char", limit=3, strict=False):
                     dense = embed(texts) @ vector
                 score = dense if mode == "dense" else 0.5 * dense + 0.5 * score
             except (
+                TypeError,
                 OSError,
                 KeyError,
                 ValueError,
@@ -124,7 +149,8 @@ def retrieve(docs, query, mode="char", limit=3, strict=False):
         for i in np.argsort(-score, kind="stable")
         if score[i] > 0
         and (
-            base[i] > 0
+            actual == "bm25"
+            or base[i] > 0
             or (actual in ("dense", "bge", "milvus", "rerank") and dense[i] >= 0.55)
         )
     ]
@@ -136,13 +162,12 @@ def retrieve(docs, query, mode="char", limit=3, strict=False):
                 raise
             for row in ranked:
                 row["method"] = "hybrid"
-    if mode == "rerank" and ranked:
+    if actual == "rerank" and ranked:
         try:
             ranked = rerank(query, ranked[:8])
         except (KeyError, TypeError, ValueError, httpx.HTTPError):
             if strict:
                 raise
-            if actual == "rerank":
-                for row in ranked:
-                    row["method"] = "bge"
+            for row in ranked:
+                row["method"] = "bge"
     return ranked[:limit]
