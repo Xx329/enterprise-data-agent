@@ -2,7 +2,7 @@
 # Disposable project. Never use a user's .env, credentials, or existing volumes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export ZH_PROVIDER=qwen ZH_DATASET=demo ZH_SEARCH=char DEEPSEEK_API_KEY=''
+export ZH_EXECUTION=dynamic ZH_PROVIDER=qwen ZH_DATASET=demo ZH_SEARCH=char DEEPSEEK_API_KEY=''
 export MYSQL_ROOT_PASSWORD="$(openssl rand -hex 24)"
 export MYSQL_IMPORT_PASSWORD="$(openssl rand -hex 24)"
 export MYSQL_READER_PASSWORD="$(openssl rand -hex 24)"
@@ -28,7 +28,7 @@ if [[ $# -ne 0 ]]; then echo 'Usage: bash scripts/check_compose.sh [--config-onl
 check_http() {
   for i in {1..90}; do
     if curl -fs --max-time 2 http://127.0.0.1:8765/openapi.json >/dev/null; then
-      python scripts/check_services.py
+      python scripts/check_services.py --expect-dynamic
       return
     fi
     sleep 1

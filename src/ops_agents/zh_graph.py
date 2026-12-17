@@ -1,13 +1,16 @@
 """Chinese sales graph with per-thread memory and inspectable evidence."""
 
+import os
 import sqlite3
 import time
+from functools import partial
 from typing import TypedDict
 
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 
 from .providers import ProviderError, adapters, usage
+from .task_plan import MAX_ROUNDS, compile_tasks, execute
 from .zh_router import interpret
 from .zh_tools import Period, percentage, policy, sales
 
@@ -20,6 +23,7 @@ class State(TypedDict, total=False):
     trace: list
     evidence: dict
     status: str
+    execution: dict
 
 
 def attempt(fn, arg, name, trace):
@@ -67,8 +71,14 @@ def attempt(fn, arg, name, trace):
     return None
 
 
-def build(router=None, sales_tool=sales, policy_tool=policy, writer=None):
-    router = router or adapters()[0]
+def build(
+    router=None, sales_tool=sales, policy_tool=policy, writer=None, *, strategy=None
+):
+    strategy = strategy or os.getenv("ZH_EXECUTION", "dynamic")
+    if strategy not in ("serial", "dynamic"):
+        raise ValueError("ZH_EXECUTION must be serial or dynamic")
+    dynamic = strategy == "dynamic"
+    router = router or partial(adapters()[0], dynamic=dynamic)
     writer = writer or adapters()[1]
 
     def supervisor(state):
@@ -82,6 +92,7 @@ def build(router=None, sales_tool=sales, policy_tool=policy, writer=None):
             "trace": [],
             "evidence": {},
             "status": "stopped",
+            "execution": {"strategy": strategy, "rounds": []},
         }
         if notice:
             return out
@@ -93,6 +104,10 @@ def build(router=None, sales_tool=sales, policy_tool=policy, writer=None):
                 "policy": "营销政策",
             }[ctx["expected"]]
             prompt = f"{ctx['year']}年Q{ctx['quarter']}{ctx['region']}{subject}"
+            if dynamic and ctx["compare"]:
+                prompt += "环比"
+        if dynamic and ctx["compare"] and ctx["year"] == 2000 and ctx["quarter"] == 1:
+            return dict(out, answer="上季超出支持年份范围。")
         plan = attempt(router, prompt, "plan", out["trace"])
         if not plan:
             return dict(
@@ -104,7 +119,41 @@ def build(router=None, sales_tool=sales, policy_tool=policy, writer=None):
                 {"corrected_from": choice, "corrected_to": ctx["expected"]}
             )
             choice = ctx["expected"]
+        if dynamic:
+            tasks, corrected = compile_tasks(ctx, plan.get("steps"))
+            out["execution"].update(
+                slots=[task.slot for task in tasks], corrected=corrected
+            )
         return dict(out, route=choice, status="running")
+
+    def dispatch(state):
+        info = state["execution"]
+        tasks, _ = compile_tasks(state["context"], info["slots"])
+        evidence = dict(state["evidence"])
+        pending = [t for t in tasks if evidence.get(t.slot) is None]
+        entries = execute(
+            pending,
+            {"sales": sales_tool, "policy": policy_tool},
+            len(info["rounds"]) + 1,
+        )
+        evidence.update({e["slot"]: e.get("result") for e in entries})
+        batch = {
+            "scheduled": [t.slot for t in pending],
+            "failed": [e["slot"] for e in entries if "error" in e],
+        }
+        return {
+            "execution": dict(info, rounds=[*info["rounds"], batch]),
+            "trace": [*state["trace"], *entries],
+            "evidence": evidence,
+        }
+
+    def next_step(state):
+        rounds = state["execution"]["rounds"]
+        return (
+            "dispatch"
+            if rounds[-1]["failed"] and len(rounds) < MAX_ROUNDS
+            else "reviewer"
+        )
 
     def query(state):
         ctx = state["context"]
@@ -134,19 +183,21 @@ def build(router=None, sales_tool=sales, policy_tool=policy, writer=None):
         return {"trace": trace, "evidence": evidence}
 
     graph = StateGraph(State)
-    for name, fn in [
-        ("supervisor", supervisor),
-        ("data_agent", query),
-        ("docs_agent", retrieve),
-        ("reviewer", lambda state: review_and_render(state, writer)),
-    ]:
-        graph.add_node(name, fn)
+    graph.add_node("supervisor", supervisor)
+    graph.add_node("reviewer", lambda state: review_and_render(state, writer))
     graph.add_edge(START, "supervisor")
+    if dynamic:
+        graph.add_node("dispatch", dispatch)
+        graph.add_conditional_edges("dispatch", next_step, ["dispatch", "reviewer"])
+    else:
+        graph.add_node("data_agent", query)
+        graph.add_node("docs_agent", retrieve)
+        graph.add_edge("data_agent", "docs_agent")
+        graph.add_edge("docs_agent", "reviewer")
+    first = "dispatch" if dynamic else "data_agent"
     graph.add_conditional_edges(
-        "supervisor", lambda s: "data_agent" if s["route"] else END
+        "supervisor", lambda state: first if state["route"] else END, [first, END]
     )
-    graph.add_edge("data_agent", "docs_agent")
-    graph.add_edge("docs_agent", "reviewer")
     graph.add_edge("reviewer", END)
     return graph.compile(checkpointer=MemorySaver())
 

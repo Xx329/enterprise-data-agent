@@ -20,6 +20,7 @@ services:
     environment:
       ZH_DATASET: ${ZH_DATASET:-demo}
       ZH_PROVIDER: ${ZH_PROVIDER:-qwen}
+      ZH_EXECUTION: ${ZH_EXECUTION:-dynamic}
       ZH_SEARCH: ${ZH_SEARCH:-char}
       POLICY_HTTP: "1"
       POLICY_URL: http://catalog:8766/search

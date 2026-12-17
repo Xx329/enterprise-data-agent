@@ -5,7 +5,7 @@ import argparse
 import httpx
 
 
-def main(url):
+def main(url, expect_dynamic=False):
     with httpx.Client(base_url=url, timeout=300) as client:
 
         def login():
@@ -17,6 +17,17 @@ def main(url):
             r = client.post("/api/ask", json={"question": question}, headers=headers)
             r.raise_for_status()
             result = r.json()
+            if expect_dynamic:
+                execution = result["execution"]
+                assert execution["strategy"] == "dynamic"
+                rounds = execution["rounds"]
+                assert len(rounds) <= 2
+                if result["route"] == "both":
+                    assert set(rounds[0]["scheduled"]) == {
+                        "current",
+                        "previous",
+                        "docs",
+                    }
             print(result["status"], result["route"], len(result["trace"]))
             return result
 
@@ -51,4 +62,6 @@ def main(url):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:8765")
-    main(parser.parse_args().url)
+    parser.add_argument("--expect-dynamic", action="store_true")
+    args = parser.parse_args()
+    main(args.url, args.expect_dynamic)

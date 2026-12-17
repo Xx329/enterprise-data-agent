@@ -8,7 +8,16 @@ from contextvars import ContextVar
 
 import httpx
 
-from .zh_router import MODEL, PLAN, PROMPT, explain, qwen
+from .zh_router import (
+    MODEL,
+    PLAN,
+    PROMPT,
+    TASK_PLAN,
+    TASK_PROMPT,
+    explain,
+    qwen,
+    validated_plan,
+)
 
 usage = ContextVar("usage", default=None)
 FLASH = "deepseek-flash"
@@ -67,20 +76,17 @@ def complete(system, user, **options):
     return data["choices"][0]["message"]
 
 
-def plan(question):
-    msg = complete(PROMPT, question, tools=[{"type": "function", "function": PLAN}])
+def plan(question, *, dynamic=False):
+    msg = complete(
+        TASK_PROMPT if dynamic else PROMPT,
+        question,
+        tools=[{"type": "function", "function": TASK_PLAN if dynamic else PLAN}],
+    )
     calls = msg["tool_calls"]
     if len(calls) != 1 or calls[0]["function"]["name"] != "plan":
         raise ValueError("invalid function")
     args = json.loads(calls[0]["function"]["arguments"])
-    if args["route"] not in ("sales", "policy", "both"):
-        raise ValueError("invalid route")
-    return {
-        "model": FLASH,
-        "tool": "plan",
-        "route": args["route"],
-        "ignored_fields": sorted(set(args) - {"route"}),
-    }
+    return validated_plan(args, FLASH, dynamic)
 
 
 def advise(context):

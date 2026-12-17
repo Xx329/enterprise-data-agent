@@ -112,6 +112,7 @@ def run(provider, **options):
         options.update(router=offline, writer=lambda _: "建议核查订单。")
     else:
         os.environ["ZH_PROVIDER"] = provider
+    strategy = options.get("strategy") or os.getenv("ZH_EXECUTION", "dynamic")
     graph = build(**options)
     before = sha256(DB.read_bytes()).digest()
     cases = json.loads(SUITE.read_text())
@@ -131,6 +132,8 @@ def run(provider, **options):
             {
                 "id": c["id"],
                 "ms": round(ms, 3),
+                "execution": result["execution"],
+                "errors": [[t["tool"], t["error"]] for t in trace if "error" in t],
                 "checks": checks,
                 "passed": all(checks.values()),
                 "raw_route_correct": raw == c["route"] if "route" in c else None,
@@ -153,6 +156,14 @@ def run(provider, **options):
     metrics["raw_route"] = rate(
         [r["raw_route_correct"] for r in rows if r["raw_route_correct"] is not None]
     )
+    if strategy == "dynamic" and provider != "offline":
+        metrics["raw_steps"] = rate(
+            [
+                r["execution"].get("corrected") is False
+                for r in rows
+                if r["raw_route_correct"] is not None
+            ]
+        )
     metrics["tasks"] = rate([r["passed"] for r in rows])
     metrics.update(
         p50_ms=times[ceil(0.5 * len(times)) - 1],
@@ -166,6 +177,7 @@ def run(provider, **options):
     unchanged = sha256(DB.read_bytes()).digest() == before
     return {
         "provider": provider,
+        "strategy": strategy,
         "suite_sha256": sha256(SUITE.read_bytes()).hexdigest(),
         "metrics": metrics,
         "unchanged": unchanged,

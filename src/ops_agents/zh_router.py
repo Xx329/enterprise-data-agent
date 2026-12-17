@@ -37,16 +37,66 @@ def record_usage(reply):
         )
 
 
-def qwen(question):
+TASK_PLAN = {
+    **PLAN,
+    "parameters": {
+        "type": "object",
+        "properties": {
+            **PLAN["parameters"]["properties"],
+            "steps": {
+                "type": "array",
+                "items": {"type": "string", "enum": ["current", "previous", "docs"]},
+                "minItems": 1,
+                "maxItems": 3,
+            },
+        },
+        "required": ["route", "steps"],
+        "additionalProperties": False,
+    },
+}
+TASK_PROMPT = (
+    PROMPT
+    + " steps 只填所需任务。查询销售额用 current，环比加 previous，政策用 docs。每项只填一次。"
+)
+
+
+def validated_plan(args, model, dynamic):
+    if not isinstance(args, dict) or args.get("route") not in (
+        "both",
+        "sales",
+        "policy",
+    ):
+        raise ValueError("unexpected route")
+    out = {
+        "model": model,
+        "tool": "plan",
+        "route": args["route"],
+        "ignored_fields": sorted(
+            set(args) - ({"route", "steps"} if dynamic else {"route"})
+        ),
+    }
+    if dynamic:
+        steps = args.get("steps")
+        out["steps"] = (
+            steps
+            if isinstance(steps, list)
+            and len(steps) <= 3
+            and all(x in ("current", "previous", "docs") for x in steps)
+            else []
+        )
+    return out
+
+
+def qwen(question, *, dynamic=False):
     body = {
         "model": MODEL,
         "stream": False,
         "options": {"temperature": 0},
         "messages": [
-            {"role": "system", "content": PROMPT},
+            {"role": "system", "content": TASK_PROMPT if dynamic else PROMPT},
             {"role": "user", "content": question},
         ],
-        "tools": [{"type": "function", "function": PLAN}],
+        "tools": [{"type": "function", "function": TASK_PLAN if dynamic else PLAN}],
     }
     req = Request(
         os.getenv("OLLAMA_URL", "http://127.0.0.1:11434") + "/api/chat",
@@ -60,14 +110,7 @@ def qwen(question):
     if len(calls) != 1 or calls[0]["function"]["name"] != "plan":
         raise ValueError("unexpected call")
     args = calls[0]["function"]["arguments"]
-    if args["route"] not in ("both", "sales", "policy"):
-        raise ValueError("unexpected route")
-    return {
-        "model": reply["model"],
-        "tool": "plan",
-        "route": args["route"],
-        "ignored_fields": sorted(set(args) - {"route"}),
-    }
+    return validated_plan(args, reply["model"], dynamic)
 
 
 def interpret(question, previous):
