@@ -163,13 +163,25 @@ def interpret(question, previous):
     }, ""
 
 
-def explain(context):
+CHECKS = (
+    "优惠券核销率与复购率",
+    "运费与购物车放弃率",
+    "退货率与退款金额",
+    "会员活跃度与积分兑换率",
+    "发货时效与取消率",
+    "订单量与客单价",
+)
+
+
+def explain(context, *, constrained=False):
     """Ask the local writer to propose a check, without allowing it to invent figures."""
     schema = {
         "type": "object",
         "properties": {"check": {"type": "string"}},
         "required": ["check"],
     }
+    if constrained:
+        schema["properties"]["check"]["enum"] = list(CHECKS)
     body = {
         "model": MODEL,
         "stream": False,
@@ -192,6 +204,8 @@ def explain(context):
         reply = json.load(response)
         record_usage(reply)
         text = json.loads(reply["message"]["content"])["check"].strip("。 {}()（）")
+    if constrained and text not in CHECKS:
+        raise ValueError("unexpected metric")
     if not re.fullmatch(r"[一-龥、和与，]{2,64}", text) or re.search(
         r"导致|证明|必然|因为|造成|确实|因此|已经|建议|核查", text
     ):

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/compose.yml', 'compose*.yaml', 'Dockerfile', 'scripts/check_compose.sh']
+    paths: ['.github/workflows/compose.yml', 'compose*.yaml', 'Dockerfile', 'scripts/check_compose.sh', 'scripts/check_services.py', 'src/ops_agents/zh_graph.py']
 permissions:
   contents: read
 jobs:

@@ -113,3 +113,26 @@ def test_serial_fallback_and_reset():
     assert (
         r["status"] == "stopped" and not r["execution"]["rounds"] and not r["evidence"]
     )
+
+
+def test_writer_retry_constrains_second_attempt(monkeypatch):
+    import io
+    import json
+
+    from ops_agents import zh_router
+
+    calls = []
+
+    def response(request, timeout):
+        calls.append(json.loads(request.data)["format"]["properties"]["check"])
+        text = "已经导致下降" if len(calls) == 1 else "订单量与客单价"
+        return io.BytesIO(
+            json.dumps({"message": {"content": json.dumps({"check": text})}}).encode()
+        )
+
+    monkeypatch.setattr(zh_router, "urlopen", response)
+    g = build(router=lambda _: {"route": "both"}, writer=zh_router.explain)
+    result = ask(g, QUESTION)
+    assert result["status"] == "ok" and "订单量与客单价" in result["answer"]
+    assert "enum" not in calls[0] and calls[1]["enum"] == list(zh_router.CHECKS)
+    assert "已经导致下降" not in str(result)

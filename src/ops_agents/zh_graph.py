@@ -11,7 +11,7 @@ from langgraph.graph import END, START, StateGraph
 
 from .providers import ProviderError, adapters, usage
 from .task_plan import MAX_ROUNDS, compile_tasks, execute
-from .zh_router import interpret
+from .zh_router import explain, interpret
 from .zh_tools import Period, percentage, policy, sales
 
 
@@ -31,7 +31,10 @@ def attempt(fn, arg, name, trace):
         started = time.monotonic()
         try:
             usage.set(None)
-            value = fn(arg)
+            if i == 2 and name == "writer" and fn is explain:
+                value = explain(arg, constrained=True)
+            else:
+                value = fn(arg)
             trace.append(
                 {
                     "tool": name,

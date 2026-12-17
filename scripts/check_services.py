@@ -28,6 +28,15 @@ def main(url, expect_dynamic=False):
                         "previous",
                         "docs",
                     }
+            for step in result["trace"]:
+                if "error" in step:
+                    print(
+                        "attempt",
+                        step["tool"],
+                        step["attempt"],
+                        step["error"],
+                        flush=True,
+                    )
             print(result["status"], result["route"], len(result["trace"]))
             return result
 
