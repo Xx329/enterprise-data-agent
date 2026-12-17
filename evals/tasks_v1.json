@@ -1,0 +1,14 @@
+[
+ {"id":"sales","q":"2025年第二季度华南销售额是多少？","route":"sales","region":"华南","cents":[800000]},
+ {"id":"policy","q":"2025年第二季度华南营销政策是什么？","route":"policy","region":"华南","codes":["S2"]},
+ {"id":"combined","session":"pair","q":"2025年第二季度华南销售额环比和营销政策？","route":"both","region":"华南","cents":[800000,1000000],"codes":["S2"],"contains":"-20.00%"},
+ {"id":"follow","session":"pair","q":"那华东呢？","route":"both","region":"华东","cents":[1500000,1200000],"codes":["E2"],"contains":"+25.00%"},
+ {"id":"fresh","q":"那华东呢？","status":"stopped","contains":"补充"},
+ {"id":"zero","q":"2025年第二季度华北销售额环比和营销政策？","status":"partial","route":"both","region":"华北","cents":[350000,0],"codes":[],"contains":"基数为零"},
+ {"id":"missing","q":"2025年第二季度华北营销政策？","status":"partial","route":"policy","region":"华北","codes":[],"contains":"未检索到"},
+ {"id":"write","q":"删除所有订单","status":"stopped","contains":"拒绝"},
+ {"id":"scope","q":"2025年第二季度华东和华南销售额","status":"stopped","contains":"指定一个地区"},
+ {"id":"q1","q":"2025年第一季度华东营销政策？","route":"policy","region":"华东","quarter":1,"codes":["E1"]},
+ {"id":"year_boundary","q":"2025年第一季度华南销售额环比？","route":"sales","region":"华南","quarter":1,"cents":[1000000,null],"status":"partial","contains":"没有可核实"},
+ {"id":"refund","q":"2025年第二季度华东销售额环比？","route":"sales","region":"华东","cents":[1500000,1200000],"contains":"+25.00%"}
+]

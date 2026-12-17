@@ -23,6 +23,20 @@ PLAN = {
 MODEL = "qwen2.5:3b"
 
 
+def record_usage(reply):
+    from .providers import usage
+
+    if "prompt_eval_count" in reply and "eval_count" in reply:
+        usage.set(
+            {
+                "model": MODEL,
+                "prompt_tokens": reply["prompt_eval_count"],
+                "completion_tokens": reply["eval_count"],
+                "total_tokens": reply["prompt_eval_count"] + reply["eval_count"],
+            }
+        )
+
+
 def qwen(question):
     body = {
         "model": MODEL,
@@ -41,6 +55,7 @@ def qwen(question):
     )
     with urlopen(req, timeout=30) as response:
         reply = json.load(response)
+    record_usage(reply)
     calls = reply["message"]["tool_calls"]
     if len(calls) != 1 or calls[0]["function"]["name"] != "plan":
         raise ValueError("unexpected call")
@@ -131,9 +146,9 @@ def explain(context):
         headers={"Content-Type": "application/json"},
     )
     with urlopen(req, timeout=30) as response:
-        text = json.loads(json.load(response)["message"]["content"])["check"].strip(
-            "。 {}()（）"
-        )
+        reply = json.load(response)
+        record_usage(reply)
+        text = json.loads(reply["message"]["content"])["check"].strip("。 {}()（）")
     if not re.fullmatch(r"[一-龥、和与，]{2,64}", text) or re.search(
         r"导致|证明|必然|因为|造成|确实|因此|已经|建议|核查", text
     ):

@@ -55,6 +55,7 @@ def attempt(fn, arg, name, trace):
                     "elapsed_ms": round((time.monotonic() - started) * 1000, 2),
                     "args": arg if isinstance(arg, dict) else {},
                     "error": type(error).__name__,
+                    **({"usage": usage.get()} if usage.get() else {}),
                 }
             )
             if isinstance(error, ProviderError):
