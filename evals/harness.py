@@ -44,7 +44,9 @@ def grade(case, result):
     if "codes" in case:
         expected["docs"] = ("policy", dict(args, query="营销政策"))
     calls = [
-        (t["tool"], t["args"]) for t in trace if t.get("tool") in ("sales", "policy")
+        (t["tool"], t.get("args"))
+        for t in trace
+        if "tool" in t and t["tool"] not in ("plan", "writer")
     ]
     tests["tools"] = Counter(n for n, _ in calls) == Counter(
         n for n, _ in expected.values()

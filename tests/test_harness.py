@@ -9,6 +9,9 @@ def test_independent_checks():
     case = json.loads(SUITE.read_text())[2]
     result = ask(build(router=offline, writer=lambda _: "建议核查订单。"), case["q"])
     assert all(grade(case, result).values())
+    result["trace"].append({"tool": "unexpected"})
+    assert not grade(case, result)["tools"]
+    result["trace"].pop()
     result["trace"][1]["args"]["quarter"] = 4
     result["evidence"]["current"]["cents"] += 1
     result["evidence"]["docs"][0]["text"] = "不相关"

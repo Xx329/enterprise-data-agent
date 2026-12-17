@@ -1,0 +1,150 @@
+{
+  "delay_ms": 50.0,
+  "samples_ms": {
+    "serial": [
+      186.28,
+      179.11,
+      180.19,
+      176.09,
+      190.85,
+      178.2,
+      178.74,
+      180.92,
+      177.86,
+      173.87
+    ],
+    "dynamic": [
+      62.65,
+      63.37,
+      68.32,
+      68.38,
+      66.26,
+      64.91,
+      64.23,
+      64.87,
+      67.22,
+      58.08
+    ]
+  },
+  "median_ms": {
+    "serial": 178.925,
+    "dynamic": 64.89
+  },
+  "scenarios": {
+    "serial": [
+      {
+        "ms": 178.44,
+        "peak": 1,
+        "calls": {
+          "current": 1,
+          "previous": 1,
+          "docs": 1
+        },
+        "status": "ok",
+        "rounds": []
+      },
+      {
+        "ms": 232.51,
+        "peak": 1,
+        "calls": {
+          "current": 1,
+          "previous": 1,
+          "docs": 2
+        },
+        "status": "ok",
+        "rounds": []
+      },
+      {
+        "ms": 226.38,
+        "peak": 1,
+        "calls": {
+          "current": 1,
+          "previous": 1,
+          "docs": 2
+        },
+        "status": "partial",
+        "rounds": []
+      }
+    ],
+    "dynamic": [
+      {
+        "ms": 69.26,
+        "peak": 3,
+        "calls": {
+          "current": 1,
+          "previous": 1,
+          "docs": 1
+        },
+        "status": "ok",
+        "rounds": [
+          {
+            "scheduled": [
+              "current",
+              "previous",
+              "docs"
+            ],
+            "failed": []
+          }
+        ]
+      },
+      {
+        "ms": 126.07,
+        "peak": 3,
+        "calls": {
+          "current": 1,
+          "previous": 1,
+          "docs": 2
+        },
+        "status": "ok",
+        "rounds": [
+          {
+            "scheduled": [
+              "current",
+              "previous",
+              "docs"
+            ],
+            "failed": [
+              "docs"
+            ]
+          },
+          {
+            "scheduled": [
+              "docs"
+            ],
+            "failed": []
+          }
+        ]
+      },
+      {
+        "ms": 119.58,
+        "peak": 3,
+        "calls": {
+          "current": 1,
+          "previous": 1,
+          "docs": 2
+        },
+        "status": "partial",
+        "rounds": [
+          {
+            "scheduled": [
+              "current",
+              "previous",
+              "docs"
+            ],
+            "failed": [
+              "docs"
+            ]
+          },
+          {
+            "scheduled": [
+              "docs"
+            ],
+            "failed": [
+              "docs"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
