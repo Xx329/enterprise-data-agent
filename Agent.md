@@ -50,7 +50,7 @@
 
 ## 开发进度
 
-首版范围已确定，暂无未决范围问题。M0 已复现，[M1 中文数据](evidence/M1/README.md)已验收。[M2 本地 Qwen 验收](evidence/M2/README.md)通过，DeepSeek 同题复测通过。[M3 本地交互](evidence/M3/README.md)已验收，[M4 小样本对照](evidence/M4/README.md)已完成，[M5 本地复现](evidence/M5/README.md)已通过。首版使用 SQLite 和独立本地政策服务，M4 的向量实验使用 LSA。第二阶段进度见文末。项目由 Xx329 在 GitHub 私有仓库 enterprise-data-agent 中管理，保持私有。
+首版范围已确定，暂无未决范围问题。M0 已复现，[M1 中文数据](evidence/M1/README.md)已验收。[M2 本地 Qwen 验收](evidence/M2/README.md)通过，DeepSeek 同题复测通过。[M3 本地交互](evidence/M3/README.md)已验收，[M4 小样本对照](evidence/M4/README.md)已完成，[M5 本地复现](evidence/M5/README.md)已通过。首版使用 SQLite 和独立本地政策服务，M4 的向量实验使用 LSA。第二阶段进度见文末。项目由 Xx329 在 GitHub 仓库 enterprise-data-agent 中管理，发布范围以本文最新授权为准。
 
 ## 第二阶段 · 观澜后端升级
 
@@ -112,3 +112,7 @@ M13–M18 为后续计划。新增业务能力仍需在开发前确认。模型�
 - 下一阶段为 M13，尚未启动。先另建盲测集，再处理签证问题误召回等失败样本。询问修改收货地址规定被写入关键词误拒的问题仍待处理，纳入 M15 正常请求误拒检查。M6 保持延后。
 
 最终动态版容器回归与双路径离线 CI 均通过。Linux 上两轮联合分析都触发了建议生成的受限重试，详见 [M10 日志](evidence/M10/dynamic.log)。
+
+### v1.0.0 发布范围
+
+已授权在检查通过后公开仓库及历史。发布范围包括双语说明、静态截图、架构与流程图、仓库元数据和版本说明。不录制演示，不改变现有上游归属。仅发布模拟数据与已检查的记录，本地凭据及 .env 排除在版本控制和发布包之外。M13 及之后的功能仍在计划中。

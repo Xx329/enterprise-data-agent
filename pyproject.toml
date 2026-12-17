@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ops-agents"
-version = "0.1.0"
+version = "1.0.0"
 description = "Multi-agent operations assistant built with LangGraph: routing, SQL tool calling, RAG over internal docs and grounding checks."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="Guanlan">
+  <rect width="96" height="96" rx="23" fill="#08363c"/>
+  <path d="M19 62V43m14 12V29m15 16V18m14 22V25m14 8v-9" stroke="#52e1bb" stroke-width="7" stroke-linecap="round"/>
+  <path d="M19 74c28 0 30-25 57-25m-28 27c12-9 17-12 28-12" stroke="#f5fffc" fill="none" stroke-width="7" stroke-linecap="round"/>
+</svg>
