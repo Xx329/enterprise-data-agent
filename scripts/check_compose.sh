@@ -16,8 +16,10 @@ compose() {
   "${cli[@]}" --env-file /dev/null -p "$project" -f compose.yaml "$@"
 }
 compose config --quiet
+extra=()
+if [[ "${CI_OLLAMA:-}" == 1 ]]; then extra=(-f compose.ci.yaml); fi
 storage() {
-  compose -f compose.storage.yaml "$@"
+  compose -f compose.storage.yaml ${extra[@]+"${extra[@]}"} "$@"
 }
 storage config --quiet
 echo 'Both configurations passed'
@@ -35,10 +37,16 @@ check_http() {
   return 1
 }
 trap 'storage down --volumes' EXIT
+if [[ "${CI_OLLAMA:-}" == 1 ]]; then
+  storage up -d --wait ollama
+  storage exec -T ollama ollama pull qwen2.5:3b > /dev/null 2>&1
+  storage exec -T ollama ollama list
+fi
 storage up -d --build
 check_http
 storage down
 storage up -d
 check_http
 storage run --rm --no-deps -e ZH_DATASET=scale importer
-storage exec -T -e ZH_DATASET=scale web python evals/check_scale.py > /dev/null
+storage exec -T -e ZH_DATASET=scale web python evals/check_scale.py | diff -u evidence/M7/totals.jsonl -
+echo 'PASS 24 scale partitions after restart'
