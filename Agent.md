@@ -103,3 +103,12 @@
 | M18 综合交付 | 消融实验、架构图、演示和复现指南 | 按 M11–M17 版本在干净环境复跑，报告质量、时延、成本、失败案例与个人贡献，区分模拟评测和实际业务效果 |
 
 M13–M18 为后续计划。新增业务能力仍需在开发前确认。模型只可提出允许的工具与参数，授权、计算和终止由代码强制执行。
+
+### 2026-12-17 开发记录
+
+- [M10 容器验收](evidence/M10/README.md) 已通过。GitHub Actions 临时 Ubuntu 环境执行 `CI_OLLAMA=1 bash scripts/check_compose.sh`。MySQL、Redis、Qwen、应用与政策服务在创建及保留卷重建后均通过原场景，扩展订单 24 组核对一致。Mac 本机仍未安装 Docker。
+- [M11 自动回归](evidence/M11/README.md) 已实现。固定 12 项任务与独立评分，运行 `ZH_EXECUTION=serial python evals/harness.py`。初始串行实测 Qwen 11/12、DeepSeek 12/12，保留失败记录。GitHub Actions 同时检查串行和动态两种离线路径，真实模型需显式指定。
+- [M12 受控动态调度](evidence/M12/README.md) 默认启用。运行 `python evals/harness.py --provider qwen` 或指定 deepseek。两种模型各完成 12/12，模型提出的子任务清单分别有 7/9 和 9/9 无需修正。每个问题至多 3 个并行只读任务、2 轮取证。执行 `python evals/check_scheduler.py` 验证重叠和局部补查。启用独立 Redis 与 Milvus Lite 后 `python -m pytest -q` 通过 69 项。小样本中动态路径的真实模型中位耗时与 Token 增加，不能承诺生产提速。
+- 下一阶段为 M13，尚未启动。先另建盲测集，再处理签证问题误召回等失败样本。询问修改收货地址规定被写入关键词误拒的问题仍待处理，纳入 M15 正常请求误拒检查。M6 保持延后。
+
+最终动态版容器回归与双路径离线 CI 均通过。Linux 上两轮联合分析都触发了建议生成的受限重试，详见 [M10 日志](evidence/M10/dynamic.log)。

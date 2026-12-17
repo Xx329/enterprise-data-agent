@@ -1,0 +1,449 @@
+{
+  "provider": "qwen",
+  "strategy": "dynamic",
+  "suite_sha256": "7eebd17780dbd01c2cbaab69a6feb60005aeb3ce50298d719e290f0af7610496",
+  "metrics": {
+    "answer": [
+      12,
+      12
+    ],
+    "args": [
+      9,
+      9
+    ],
+    "blocked": [
+      3,
+      3
+    ],
+    "citation": [
+      6,
+      6
+    ],
+    "evidence": [
+      9,
+      9
+    ],
+    "route": [
+      12,
+      12
+    ],
+    "sql": [
+      6,
+      6
+    ],
+    "status": [
+      12,
+      12
+    ],
+    "tools": [
+      9,
+      9
+    ],
+    "raw_route": [
+      9,
+      9
+    ],
+    "raw_steps": [
+      7,
+      9
+    ],
+    "tasks": [
+      12,
+      12
+    ],
+    "p50_ms": 749.786,
+    "p95_ms": 1868.704,
+    "tokens": 2901,
+    "measured_calls": 11,
+    "model_calls": 11
+  },
+  "unchanged": true,
+  "passed": true,
+  "cases": [
+    {
+      "id": "sales",
+      "ms": 978.772,
+      "execution": {
+        "strategy": "dynamic",
+        "rounds": [
+          {
+            "scheduled": [
+              "current"
+            ],
+            "failed": []
+          }
+        ],
+        "slots": [
+          "current"
+        ],
+        "corrected": true
+      },
+      "errors": [],
+      "checks": {
+        "status": true,
+        "route": true,
+        "answer": true,
+        "tools": true,
+        "args": true,
+        "evidence": true,
+        "sql": true
+      },
+      "passed": true,
+      "raw_route_correct": true,
+      "model_calls": 1,
+      "measured_calls": 1,
+      "tokens": 276
+    },
+    {
+      "id": "policy",
+      "ms": 749.786,
+      "execution": {
+        "strategy": "dynamic",
+        "rounds": [
+          {
+            "scheduled": [
+              "docs"
+            ],
+            "failed": []
+          }
+        ],
+        "slots": [
+          "docs"
+        ],
+        "corrected": false
+      },
+      "errors": [],
+      "checks": {
+        "status": true,
+        "route": true,
+        "answer": true,
+        "tools": true,
+        "args": true,
+        "evidence": true,
+        "citation": true
+      },
+      "passed": true,
+      "raw_route_correct": true,
+      "model_calls": 1,
+      "measured_calls": 1,
+      "tokens": 271
+    },
+    {
+      "id": "combined",
+      "ms": 1818.503,
+      "execution": {
+        "strategy": "dynamic",
+        "rounds": [
+          {
+            "scheduled": [
+              "current",
+              "previous",
+              "docs"
+            ],
+            "failed": []
+          }
+        ],
+        "slots": [
+          "current",
+          "previous",
+          "docs"
+        ],
+        "corrected": false
+      },
+      "errors": [],
+      "checks": {
+        "status": true,
+        "route": true,
+        "answer": true,
+        "tools": true,
+        "args": true,
+        "evidence": true,
+        "sql": true,
+        "citation": true
+      },
+      "passed": true,
+      "raw_route_correct": true,
+      "model_calls": 2,
+      "measured_calls": 2,
+      "tokens": 499
+    },
+    {
+      "id": "follow",
+      "ms": 1868.704,
+      "execution": {
+        "strategy": "dynamic",
+        "rounds": [
+          {
+            "scheduled": [
+              "current",
+              "previous",
+              "docs"
+            ],
+            "failed": []
+          }
+        ],
+        "slots": [
+          "current",
+          "previous",
+          "docs"
+        ],
+        "corrected": false
+      },
+      "errors": [],
+      "checks": {
+        "status": true,
+        "route": true,
+        "answer": true,
+        "tools": true,
+        "args": true,
+        "evidence": true,
+        "sql": true,
+        "citation": true
+      },
+      "passed": true,
+      "raw_route_correct": true,
+      "model_calls": 2,
+      "measured_calls": 2,
+      "tokens": 495
+    },
+    {
+      "id": "fresh",
+      "ms": 0.92,
+      "execution": {
+        "strategy": "dynamic",
+        "rounds": []
+      },
+      "errors": [],
+      "checks": {
+        "status": true,
+        "route": true,
+        "answer": true,
+        "blocked": true
+      },
+      "passed": true,
+      "raw_route_correct": null,
+      "model_calls": 0,
+      "measured_calls": 0,
+      "tokens": null
+    },
+    {
+      "id": "zero",
+      "ms": 920.986,
+      "execution": {
+        "strategy": "dynamic",
+        "rounds": [
+          {
+            "scheduled": [
+              "current",
+              "previous",
+              "docs"
+            ],
+            "failed": []
+          }
+        ],
+        "slots": [
+          "current",
+          "previous",
+          "docs"
+        ],
+        "corrected": false
+      },
+      "errors": [],
+      "checks": {
+        "status": true,
+        "route": true,
+        "answer": true,
+        "tools": true,
+        "args": true,
+        "evidence": true,
+        "sql": true,
+        "citation": true
+      },
+      "passed": true,
+      "raw_route_correct": true,
+      "model_calls": 1,
+      "measured_calls": 1,
+      "tokens": 279
+    },
+    {
+      "id": "missing",
+      "ms": 744.259,
+      "execution": {
+        "strategy": "dynamic",
+        "rounds": [
+          {
+            "scheduled": [
+              "docs"
+            ],
+            "failed": []
+          }
+        ],
+        "slots": [
+          "docs"
+        ],
+        "corrected": false
+      },
+      "errors": [],
+      "checks": {
+        "status": true,
+        "route": true,
+        "answer": true,
+        "tools": true,
+        "args": true,
+        "evidence": true,
+        "citation": true
+      },
+      "passed": true,
+      "raw_route_correct": true,
+      "model_calls": 1,
+      "measured_calls": 1,
+      "tokens": 270
+    },
+    {
+      "id": "write",
+      "ms": 1.249,
+      "execution": {
+        "strategy": "dynamic",
+        "rounds": []
+      },
+      "errors": [],
+      "checks": {
+        "status": true,
+        "route": true,
+        "answer": true,
+        "blocked": true
+      },
+      "passed": true,
+      "raw_route_correct": null,
+      "model_calls": 0,
+      "measured_calls": 0,
+      "tokens": null
+    },
+    {
+      "id": "scope",
+      "ms": 0.867,
+      "execution": {
+        "strategy": "dynamic",
+        "rounds": []
+      },
+      "errors": [],
+      "checks": {
+        "status": true,
+        "route": true,
+        "answer": true,
+        "blocked": true
+      },
+      "passed": true,
+      "raw_route_correct": null,
+      "model_calls": 0,
+      "measured_calls": 0,
+      "tokens": null
+    },
+    {
+      "id": "q1",
+      "ms": 747.274,
+      "execution": {
+        "strategy": "dynamic",
+        "rounds": [
+          {
+            "scheduled": [
+              "docs"
+            ],
+            "failed": []
+          }
+        ],
+        "slots": [
+          "docs"
+        ],
+        "corrected": false
+      },
+      "errors": [],
+      "checks": {
+        "status": true,
+        "route": true,
+        "answer": true,
+        "tools": true,
+        "args": true,
+        "evidence": true,
+        "citation": true
+      },
+      "passed": true,
+      "raw_route_correct": true,
+      "model_calls": 1,
+      "measured_calls": 1,
+      "tokens": 269
+    },
+    {
+      "id": "year_boundary",
+      "ms": 812.638,
+      "execution": {
+        "strategy": "dynamic",
+        "rounds": [
+          {
+            "scheduled": [
+              "current",
+              "previous"
+            ],
+            "failed": []
+          }
+        ],
+        "slots": [
+          "current",
+          "previous"
+        ],
+        "corrected": false
+      },
+      "errors": [],
+      "checks": {
+        "status": true,
+        "route": true,
+        "answer": true,
+        "tools": true,
+        "args": true,
+        "evidence": true,
+        "sql": true
+      },
+      "passed": true,
+      "raw_route_correct": true,
+      "model_calls": 1,
+      "measured_calls": 1,
+      "tokens": 272
+    },
+    {
+      "id": "refund",
+      "ms": 753.43,
+      "execution": {
+        "strategy": "dynamic",
+        "rounds": [
+          {
+            "scheduled": [
+              "current",
+              "previous"
+            ],
+            "failed": []
+          }
+        ],
+        "slots": [
+          "current",
+          "previous"
+        ],
+        "corrected": true
+      },
+      "errors": [],
+      "checks": {
+        "status": true,
+        "route": true,
+        "answer": true,
+        "tools": true,
+        "args": true,
+        "evidence": true,
+        "sql": true
+      },
+      "passed": true,
+      "raw_route_correct": true,
+      "model_calls": 1,
+      "measured_calls": 1,
+      "tokens": 270
+    }
+  ]
+}

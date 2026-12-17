@@ -36,6 +36,10 @@ bash scripts/serve.sh
 
 进度与实测记录见 [M7 数据](evidence/M7/README.md)、[M8 检索](evidence/M8/README.md)、[M9 存储与观测](evidence/M9/README.md) 和 [M10 部署](evidence/M10/README.md)。
 
+## Agent Harness
+
+中文工作流默认并行执行独立的销售与政策查询，只补查失败项。用 `ZH_EXECUTION=serial` 切回串行。运行 `python evals/harness.py` 可执行 12 项离线任务回归。详见 [M11 评分与基线](evidence/M11/README.md)、[M12 受控规划与并发实验](evidence/M12/README.md) 和 [Compose 回归](evidence/M10/README.md)。
+
 ## 三分钟演示
 
 1. 点击“联合分析”。核对华南第一季度 10,000 元、第二季度 8,000 元，环比下降 20%。展开工具步骤，检查地区、日期边界和只读 SQL。

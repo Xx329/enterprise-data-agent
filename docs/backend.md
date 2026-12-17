@@ -49,7 +49,7 @@ RERANK_URL=http://127.0.0.1:8080/rerank ZH_DATASET=scale python evals/eval_scale
 
 ## 容器回归
 
-需本机 Docker 引擎、Compose、空闲端口 8765、宿主机 Ollama 与 qwen2.5:3b。配置使用 Docker Desktop 的 host.docker.internal，需确保容器可连接宿主机模型。基础镜像提供字符、BM25 和 Ollama 路线。Milvus Lite 和神经重排按上文在本地独立验证。
+需 Docker 引擎、Compose、空闲端口 8765 和安装了 httpx 的 Python。推荐运行 `CI_OLLAMA=1 bash scripts/check_compose.sh`，在临时卷内下载 Qwen 2.5 3B。默认不设置 CI_OLLAMA 时需宿主机 Ollama 与 qwen2.5:3b。配置使用 Docker Desktop 的 host.docker.internal，需确保容器可连接宿主机模型。基础镜像提供字符、BM25 和 Ollama 路线。Milvus Lite 和神经重排按上文在本地独立验证。
 
 ```bash
 bash scripts/check_compose.sh --config-only
@@ -57,6 +57,21 @@ bash scripts/check_compose.sh
 ```
 
 第一条只解析配置。第二条使用随机临时项目和独立卷，忽略本地 .env，启动 MySQL、Redis、导入任务和两个 API 服务。运行演示库 HTTP 回归，保留卷停止再启动后重复回归，最后导入扩展库并核对 24 组金额。退出时清理本次临时项目及其卷。单独验证已有演示服务可运行 `python scripts/check_services.py`。实测范围见 [M10](../evidence/M10/README.md)。
+
+## Agent 回归与调度
+
+从仓库根目录运行。任务回归固定使用 demo、SQLite 和 char。切换执行模式需重启应用。模型仅在显式指定 provider 时用于以下评测。
+
+```bash
+export ZH_DATASET=demo ZH_ORDERS=sqlite ZH_SEARCH=char
+python -m ops_agents.zh_data
+ZH_EXECUTION=serial python evals/harness.py
+ZH_EXECUTION=dynamic python evals/harness.py
+python evals/check_scheduler.py
+ZH_EXECUTION=dynamic python evals/harness.py --provider qwen
+```
+
+[评分方法](../evidence/M11/README.md)和[并行执行记录](../evidence/M12/README.md)包含原始失败案例及限制。可在 GitHub Actions 手动运行 Compose regression，自动回归工作流 Agent regression 无需 API Key。
 
 ## 贡献范围
 
